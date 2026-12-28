@@ -100,9 +100,18 @@ export function LogBreakageDialog({
   const itemType = watch('itemType')
   const chemicalId = watch('chemicalId')
   const quantity = watch('quantity')
+  const equipmentId = watch('equipmentId')
   const selectedChemical = chemicalsQuery.data?.data.find(
     (chemical) => chemical.id === chemicalId,
   )
+  const selectedEquipment = equipmentQuery.data?.data.find(
+    (equipment) => equipment.id === equipmentId,
+  )
+  const exceedsEquipmentStock =
+    itemType === 'equipment' &&
+    selectedEquipment !== undefined &&
+    Number.isFinite(quantity) &&
+    quantity > Number(selectedEquipment.currentQuantity)
   const exceedsStock =
     itemType === 'chemical' &&
     selectedChemical !== undefined &&
@@ -125,6 +134,16 @@ export function LogBreakageDialog({
       values.quantity > Number(selectedChemical.currentQuantity)) {
       setError('quantity', {
         message: `Only ${selectedChemical.currentQuantity} ${selectedChemical.unit} available.`,
+      })
+      return
+    }
+    if (
+      values.itemType === 'equipment' &&
+      selectedEquipment &&
+      values.quantity > Number(selectedEquipment.currentQuantity)
+    ) {
+      setError('quantity', {
+        message: `Only ${selectedEquipment.currentQuantity} ${selectedEquipment.unit} available.`,
       })
       return
     }
@@ -228,7 +247,7 @@ export function LogBreakageDialog({
                   <SelectItem value="none">Select equipment</SelectItem>
                   {(equipmentQuery.data?.data ?? []).map((equipment) => (
                     <SelectItem key={equipment.id} value={equipment.id}>
-                      {equipment.name}
+                      {equipment.name} · {equipment.currentQuantity} {equipment.unit}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -280,6 +299,8 @@ export function LogBreakageDialog({
               error={
                 exceedsStock
                   ? `Only ${selectedChemical?.currentQuantity} ${selectedChemical?.unit} available.`
+                  : exceedsEquipmentStock
+                    ? `Only ${selectedEquipment?.currentQuantity} ${selectedEquipment?.unit} available.`
                   : errors.quantity?.message
               }
               registration={register('quantity', { valueAsNumber: true })}
@@ -310,7 +331,12 @@ export function LogBreakageDialog({
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={mutation.isPending || exceedsStock}>
+            <Button
+              type="submit"
+              disabled={
+                mutation.isPending || exceedsStock || exceedsEquipmentStock
+              }
+            >
               {mutation.isPending ? 'Saving…' : 'Log breakage'}
             </Button>
           </DialogFooter>

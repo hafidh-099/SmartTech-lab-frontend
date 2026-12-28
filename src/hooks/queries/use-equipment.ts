@@ -4,6 +4,9 @@ import { api } from '@/lib/api'
 import { isApiError } from '@/types/api'
 
 export type EquipmentStatus =
+  | 'safe'
+  | 'low'
+  | 'critical'
   | 'operational'
   | 'maintenance'
   | 'broken'
@@ -17,6 +20,9 @@ export interface Equipment {
   lastServiceDate: string | null
   nextServiceDate: string | null
   status: EquipmentStatus
+  currentQuantity: string
+  minThreshold: string
+  unit: string
   createdAt: string
   updatedAt: string
 }
@@ -57,6 +63,9 @@ export interface CreateEquipmentBody {
   category?: string
   lastServiceDate?: string
   nextServiceDate?: string
+  currentQuantity?: number
+  minThreshold?: number
+  unit?: string
 }
 
 export interface UpdateEquipmentBody {
@@ -66,6 +75,17 @@ export interface UpdateEquipmentBody {
   lastServiceDate?: string | null
   nextServiceDate?: string | null
   status?: EquipmentStatus
+  currentQuantity?: number
+  minThreshold?: number
+  unit?: string
+}
+
+export interface AdjustEquipmentQuantityBody {
+  action: 'in' | 'out' | 'adjust' | 'restock'
+  quantity: number
+  reason?: string
+  referenceType?: 'practical' | 'booking' | 'breakage' | 'manual'
+  referenceId?: string
 }
 
 export interface ServiceEquipmentBody {
@@ -129,6 +149,26 @@ export function useUpdateEquipment(id: string) {
     },
     onError: (error: unknown) =>
       showMutationError(error, 'Could not update equipment'),
+  })
+}
+
+export function useAdjustEquipmentQuantity(id: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (body: AdjustEquipmentQuantityBody) => {
+      const response = await api.patch<Equipment>(
+        `/equipment/${id}/adjust-quantity`,
+        body,
+      )
+      return response.data
+    },
+    onSuccess: () => {
+      toast.success('Equipment quantity adjusted')
+      void queryClient.invalidateQueries({ queryKey: ['equipment'] })
+      void queryClient.invalidateQueries({ queryKey: ['equipment', id] })
+    },
+    onError: (error: unknown) =>
+      showMutationError(error, 'Could not adjust equipment quantity'),
   })
 }
 

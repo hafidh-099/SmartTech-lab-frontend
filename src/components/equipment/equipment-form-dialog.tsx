@@ -29,6 +29,7 @@ import {
   type UpdateEquipmentBody,
 } from '@/hooks/queries/use-equipment'
 import { dateKeyInEAT } from '@/lib/equipment-dates'
+import { StatusBadge } from '@/components/shared/status-badge'
 
 const statuses: EquipmentStatus[] = [
   'operational',
@@ -44,7 +45,18 @@ const equipmentSchema = z
     category: z.string().trim().max(100, 'Maximum 100 characters'),
     lastServiceDate: z.string(),
     nextServiceDate: z.string(),
-    status: z.enum(['operational', 'maintenance', 'broken', 'retired']),
+    status: z.enum([
+      'safe',
+      'low',
+      'critical',
+      'operational',
+      'maintenance',
+      'broken',
+      'retired',
+    ]),
+    currentQuantity: z.number().min(0, 'Quantity cannot be negative'),
+    minThreshold: z.number().min(0, 'Threshold cannot be negative'),
+    unit: z.enum(['pcs', 'set', 'box', 'pair']),
   })
   .superRefine((values, context) => {
     if (
@@ -93,6 +105,9 @@ export function EquipmentFormDialog({
       lastServiceDate: '',
       nextServiceDate: '',
       status: 'operational',
+      currentQuantity: 0,
+      minThreshold: 0,
+      unit: 'pcs',
     },
   })
 
@@ -105,6 +120,11 @@ export function EquipmentFormDialog({
       lastServiceDate: equipment?.lastServiceDate?.slice(0, 10) ?? '',
       nextServiceDate: equipment?.nextServiceDate?.slice(0, 10) ?? '',
       status: equipment?.status ?? 'operational',
+      currentQuantity: equipment ? Number(equipment.currentQuantity) : 0,
+      minThreshold: equipment ? Number(equipment.minThreshold) : 0,
+      unit: (['pcs', 'set', 'box', 'pair'].includes(equipment?.unit ?? '')
+        ? equipment?.unit
+        : 'pcs') as 'pcs' | 'set' | 'box' | 'pair',
     })
   }, [equipment, open, reset])
 
@@ -117,6 +137,9 @@ export function EquipmentFormDialog({
         lastServiceDate: values.lastServiceDate || null,
         nextServiceDate: values.nextServiceDate || null,
         status: values.status,
+        currentQuantity: values.currentQuantity,
+        minThreshold: values.minThreshold,
+        unit: values.unit,
       }
       updateMutation.mutate(body, {
         onSuccess: () => onOpenChange(false),
@@ -130,6 +153,9 @@ export function EquipmentFormDialog({
       category: values.category || undefined,
       lastServiceDate: values.lastServiceDate || undefined,
       nextServiceDate: values.nextServiceDate || undefined,
+      currentQuantity: values.currentQuantity,
+      minThreshold: values.minThreshold,
+      unit: values.unit,
     }
     createMutation.mutate(body, {
       onSuccess: () => onOpenChange(false),
@@ -178,6 +204,59 @@ export function EquipmentFormDialog({
             error={errors.category?.message}
             registration={register('category')}
           />
+          <FormField
+            id="equipment-current-quantity"
+            label="Current quantity"
+            type="number"
+            min={0}
+            step="0.001"
+            error={errors.currentQuantity?.message}
+            registration={register('currentQuantity', { valueAsNumber: true })}
+          />
+          <FormField
+            id="equipment-min-threshold"
+            label="Minimum threshold"
+            type="number"
+            min={0}
+            step="0.001"
+            error={errors.minThreshold?.message}
+            registration={register('minThreshold', { valueAsNumber: true })}
+          />
+          <div className="space-y-2">
+            <Label htmlFor="equipment-unit">Unit</Label>
+            <Select
+              value={watch('unit')}
+              onValueChange={(value) =>
+                setValue('unit', value as 'pcs' | 'set' | 'box' | 'pair', {
+                  shouldValidate: true,
+                })
+              }
+            >
+              <SelectTrigger id="equipment-unit">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {(['pcs', 'set', 'box', 'pair'] as const).map((unit) => (
+                  <SelectItem key={unit} value={unit}>
+                    {unit}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-2">
+            <Label>Calculated stock status</Label>
+            <StatusBadge
+              status={
+                (watch('currentQuantity') ?? 0) <= 0
+                  ? 'critical'
+                  : (watch('currentQuantity') ?? 0) <=
+                      (watch('minThreshold') ?? 0)
+                    ? 'low'
+                    : 'safe'
+              }
+            />
+          </div>
           <div className="space-y-2">
             <Label htmlFor="equipment-last-service">
               Last service date (optional)

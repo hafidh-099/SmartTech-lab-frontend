@@ -6,10 +6,12 @@ import {
   Plus,
   Search,
   Wrench,
+  PackagePlus,
 } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { EquipmentFormDialog } from '@/components/equipment/equipment-form-dialog'
 import { ServiceDialog } from '@/components/equipment/service-dialog'
+import { AdjustQuantityDialog } from '@/components/equipment/adjust-quantity-dialog'
 import { EmptyState } from '@/components/shared/empty-state'
 import { PageHeader } from '@/components/shared/page-header'
 import { Pagination } from '@/components/shared/pagination'
@@ -78,6 +80,7 @@ function EquipmentRowActions({
 }) {
   const [editOpen, setEditOpen] = useState(false)
   const [serviceOpen, setServiceOpen] = useState(false)
+  const [adjustOpen, setAdjustOpen] = useState(false)
   const updateMutation = useUpdateEquipment(equipment.id)
   const basePath = canEdit ? '/technician/equipment' : '/dean/equipment'
 
@@ -111,6 +114,19 @@ function EquipmentRowActions({
               <span className="sr-only">Edit</span>
               <Pencil className="h-4 w-4" />
             </Button>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label={`Adjust quantity for ${equipment.name}`}
+                  onClick={() => setAdjustOpen(true)}
+                >
+                  <PackagePlus className="h-4 w-4" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>Adjust quantity</TooltipContent>
+            </Tooltip>
             <Tooltip>
               <TooltipTrigger asChild>
                 <span tabIndex={equipment.status === 'retired' ? 0 : -1}>
@@ -166,6 +182,11 @@ function EquipmentRowActions({
           <ServiceDialog
             open={serviceOpen}
             onOpenChange={setServiceOpen}
+            equipment={equipment}
+          />
+          <AdjustQuantityDialog
+            open={adjustOpen}
+            onOpenChange={setAdjustOpen}
             equipment={equipment}
           />
         </>
@@ -309,6 +330,8 @@ export default function EquipmentList({ canEdit }: EquipmentListProps) {
                   <TableHead>Name</TableHead>
                   <TableHead>Serial</TableHead>
                   <TableHead>Category</TableHead>
+                  <TableHead>Quantity</TableHead>
+                  <TableHead>Unit</TableHead>
                   <TableHead>Last Service</TableHead>
                   <TableHead>Next Service</TableHead>
                   <TableHead>Status</TableHead>
@@ -319,7 +342,7 @@ export default function EquipmentList({ canEdit }: EquipmentListProps) {
                 {query.isLoading ? (
                   Array.from({ length: 5 }, (_, row) => (
                     <TableRow key={`equipment-skeleton-${row}`}>
-                      {Array.from({ length: 7 }, (_, cell) => (
+                      {Array.from({ length: 9 }, (_, cell) => (
                         <TableCell key={cell}>
                           <Skeleton className="h-5 w-24" />
                         </TableCell>
@@ -349,6 +372,8 @@ export default function EquipmentList({ canEdit }: EquipmentListProps) {
                         </TableCell>
                         <TableCell>{equipment.serialNumber || '—'}</TableCell>
                         <TableCell>{equipment.category || '—'}</TableCell>
+                        <TableCell>{equipment.currentQuantity}</TableCell>
+                        <TableCell>{equipment.unit}</TableCell>
                         <TableCell>
                           {formatDateInEAT(equipment.lastServiceDate)}
                         </TableCell>
@@ -395,7 +420,7 @@ export default function EquipmentList({ canEdit }: EquipmentListProps) {
                   })
                 ) : (
                   <TableRow>
-                    <TableCell colSpan={7}>
+                    <TableCell colSpan={9}>
                       <EmptyState
                         title="No equipment found"
                         description={
