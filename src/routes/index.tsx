@@ -31,7 +31,6 @@ const TechnicianCalculator = lazy(() => import("./technician/calculator"));
 const TechnicianBookings = lazy(() => import("./technician/bookings"));
 const TeacherDashboard = lazy(() => import("./teacher/dashboard"));
 const TeacherBookings = lazy(() => import("./teacher/bookings"));
-const TeacherNewBooking = lazy(() => import("./teacher/bookings/new"));
 const TeacherBookingDetail = lazy(() => import("./teacher/bookings/detail"));
 const TeacherChemicals = lazy(() => import("./teacher/chemicals"));
 const TeacherChemicalDetail = lazy(
@@ -46,6 +45,7 @@ const BreakageStudentLookup = lazy(
   () => import("./shared/breakages/student-lookup"),
 );
 const BreakageSummary = lazy(() => import("./dean/breakages/summary"));
+const ProfilePage = lazy(() => import("@/pages/ProfilePage"));
 
 function dashboardPage(page: ReactNode) {
   return <Suspense fallback={<DashboardSkeleton />}>{page}</Suspense>;
@@ -260,7 +260,7 @@ export const router = createBrowserRouter([
     {
       path: "/teacher/bookings/new",
       title: "New Booking",
-      element: dashboardPage(<TeacherNewBooking />),
+      element: <Navigate to="/teacher/bookings" replace />,
     },
     {
       path: "/teacher/bookings/:id",
@@ -278,7 +278,9 @@ export const router = createBrowserRouter([
     children: [
       {
         element: <AppLayout />,
-        children: [{ index: true, element: <Placeholder title="Profile" /> }],
+        children: [
+          { index: true, element: dashboardPage(<ProfilePage />) },
+        ],
       },
     ],
   },

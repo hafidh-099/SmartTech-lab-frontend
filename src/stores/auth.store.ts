@@ -14,6 +14,7 @@ interface AuthState {
     accessToken: string
     refreshToken: string
   }) => void
+  updateFullName: (fullName: string) => void
   clear: () => void
   refreshTokens: () => Promise<string | null>
 }
@@ -28,6 +29,10 @@ export const useAuthStore = create<AuthState>()(
       refreshToken: null,
       setSession: ({ user, accessToken, refreshToken }) =>
         set({ user, accessToken, refreshToken }),
+      updateFullName: (fullName) =>
+        set((state) =>
+          state.user ? { user: { ...state.user, fullName } } : {},
+        ),
       clear: () => set({ user: null, accessToken: null, refreshToken: null }),
       refreshTokens: async () => {
         const refreshToken = get().refreshToken

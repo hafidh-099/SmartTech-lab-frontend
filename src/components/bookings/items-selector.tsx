@@ -148,7 +148,7 @@ export function ItemsSelector({ items, onChange }: ItemsSelectorProps) {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <p className="text-sm text-muted-foreground">
         Specify items to help the technician prepare. Items are optional.
       </p>
@@ -160,11 +160,11 @@ export function ItemsSelector({ items, onChange }: ItemsSelectorProps) {
           setQuantity("");
         }}
       >
-        <TabsList className="grid w-full grid-cols-2 sm:w-72">
+        <TabsList className="grid w-full grid-cols-2 md:w-72">
           <TabsTrigger value="chemicals">Chemicals</TabsTrigger>
           <TabsTrigger value="equipment">Equipment</TabsTrigger>
         </TabsList>
-        <TabsContent value="chemicals" className="space-y-3">
+        <TabsContent value="chemicals" className="space-y-2">
           {chemicalsQuery.isError && (
             <p className="text-sm text-destructive" role="alert">
               Could not load chemicals: {chemicalsQuery.error.message}
@@ -173,20 +173,22 @@ export function ItemsSelector({ items, onChange }: ItemsSelectorProps) {
           {chemicalsQuery.isLoading ? (
             <p className="text-sm text-muted-foreground">Loading chemicals…</p>
           ) : (
-            <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_10rem_auto] sm:items-end">
-              <div className="space-y-2">
-                <label
-                  htmlFor="booking-chemical"
-                  className="text-sm font-medium"
-                >
-                  Chemical
-                </label>
+            <div className="grid min-w-0 grid-cols-1 gap-3 lg:grid-cols-12 lg:items-end">
+              <div className="min-w-0 space-y-2 lg:col-span-4">
                 <Input
                   aria-label="Search chemicals"
                   placeholder="Search name or formula"
                   value={chemicalSearch}
                   onChange={(event) => setChemicalSearch(event.target.value)}
                 />
+              </div>
+              <div className="min-w-0 space-y-2 lg:col-span-4">
+                <label
+                  htmlFor="booking-chemical"
+                  className="text-sm font-medium"
+                >
+                  Chemical
+                </label>
                 <Select
                   value={chemicalId}
                   onValueChange={(value) => setChemicalId(value)}
@@ -208,7 +210,7 @@ export function ItemsSelector({ items, onChange }: ItemsSelectorProps) {
                   </SelectContent>
                 </Select>
               </div>
-              <div className="space-y-2">
+              <div className="min-w-0 space-y-2 lg:col-span-2">
                 <label
                   htmlFor="booking-chemical-quantity"
                   className="text-sm font-medium"
@@ -225,7 +227,11 @@ export function ItemsSelector({ items, onChange }: ItemsSelectorProps) {
                   onChange={(event) => setQuantity(event.target.value)}
                 />
               </div>
-              <Button type="button" onClick={addChemical}>
+              <Button
+                type="button"
+                className="w-full lg:col-span-2"
+                onClick={addChemical}
+              >
                 <Plus className="mr-2 h-4 w-4" />
                 Add item
               </Button>
@@ -244,7 +250,7 @@ export function ItemsSelector({ items, onChange }: ItemsSelectorProps) {
             </p>
           )}
         </TabsContent>
-        <TabsContent value="equipment" className="space-y-3">
+        <TabsContent value="equipment" className="space-y-2">
           {equipmentQuery.isError && (
             <p className="text-sm text-destructive" role="alert">
               Could not load equipment: {equipmentQuery.error.message}
@@ -253,20 +259,22 @@ export function ItemsSelector({ items, onChange }: ItemsSelectorProps) {
           {equipmentQuery.isLoading ? (
             <p className="text-sm text-muted-foreground">Loading equipment…</p>
           ) : (
-            <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_10rem_auto] sm:items-end">
-              <div className="space-y-2">
-                <label
-                  htmlFor="booking-equipment"
-                  className="text-sm font-medium"
-                >
-                  Operational equipment
-                </label>
+            <div className="grid min-w-0 grid-cols-1 gap-3 lg:grid-cols-12 lg:items-end">
+              <div className="min-w-0 space-y-2 lg:col-span-4">
                 <Input
                   aria-label="Search equipment"
                   placeholder="Search equipment"
                   value={equipmentSearch}
                   onChange={(event) => setEquipmentSearch(event.target.value)}
                 />
+              </div>
+              <div className="min-w-0 space-y-2 lg:col-span-4">
+                <label
+                  htmlFor="booking-equipment"
+                  className="text-sm font-medium"
+                >
+                  Operational equipment
+                </label>
                 <Select
                   value={equipmentId}
                   onValueChange={(value) => setEquipmentId(value)}
@@ -288,7 +296,7 @@ export function ItemsSelector({ items, onChange }: ItemsSelectorProps) {
                   </p>
                 )}
               </div>
-              <div className="space-y-2">
+              <div className="min-w-0 space-y-2 lg:col-span-2">
                 <label
                   htmlFor="booking-equipment-quantity"
                   className="text-sm font-medium"
@@ -304,7 +312,11 @@ export function ItemsSelector({ items, onChange }: ItemsSelectorProps) {
                   onChange={(event) => setQuantity(event.target.value)}
                 />
               </div>
-              <Button type="button" onClick={addEquipment}>
+              <Button
+                type="button"
+                className="w-full lg:col-span-2"
+                onClick={addEquipment}
+              >
                 <Plus className="mr-2 h-4 w-4" />
                 Add item
               </Button>

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { CalendarDays, Plus, Users } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { CancelDialog } from '@/components/bookings/cancel-dialog'
+import { NewBookingForm } from '@/components/bookings/new-booking-form'
 import { RescheduleDialog } from '@/components/bookings/reschedule-dialog'
 import { EmptyState } from '@/components/shared/empty-state'
 import { PageHeader } from '@/components/shared/page-header'
@@ -150,6 +151,7 @@ function BookingCard({ booking }: { booking: Booking }) {
 }
 
 export default function TeacherBookings() {
+  const [newBookingOpen, setNewBookingOpen] = useState(false)
   const [status, setStatus] = useState<BookingStatus | 'all'>('all')
   const [page, setPage] = useState(1)
   const allCount = useMyBookings({ page: 1, limit: 1 })
@@ -202,94 +204,100 @@ export default function TeacherBookings() {
   const countError = countQueries.find((item) => item.isError)
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="My Bookings"
-        description="View and manage your lab session requests."
-        action={
-          <Button asChild>
-            <Link to="/teacher/bookings/new">
+    <>
+      <div className="space-y-6">
+        <PageHeader
+          title="My Bookings"
+          description="View and manage your lab session requests."
+          action={
+            <Button onClick={() => setNewBookingOpen(true)}>
               <Plus className="mr-2 h-4 w-4" />
               New Booking
-            </Link>
-          </Button>
-        }
-      />
-      {countError && (
-        <p className="rounded-md border border-destructive/20 bg-destructive/5 p-3 text-sm text-destructive">
-          Could not load booking counts: {countError.error.message}
-        </p>
-      )}
-      <Tabs
-        value={status}
-        onValueChange={(value) => {
-          setStatus(value === 'all' ? 'all' : (value as BookingStatus))
-          setPage(1)
-        }}
-      >
-        <div className="overflow-x-auto">
-          <TabsList className="h-auto min-w-max">
-            {filters.map((filter) => (
-              <TabsTrigger key={filter.value} value={filter.value}>
-                {filter.label} ({counts[filter.value] ?? '—'})
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </div>
-      </Tabs>
-      {query.isError ? (
-        <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-8 text-center">
-          <p className="font-medium">Could not load bookings</p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {query.error.message}
-          </p>
-          <Button
-            variant="outline"
-            className="mt-4"
-            onClick={() => void query.refetch()}
-          >
-            Try again
-          </Button>
-        </div>
-      ) : query.isLoading ? (
-        <div className="grid gap-4 lg:grid-cols-2">
-          {Array.from({ length: 4 }, (_, index) => (
-            <Card key={`booking-skeleton-${index}`}>
-              <CardContent className="space-y-3 p-6">
-                <Skeleton className="h-5 w-48" />
-                <Skeleton className="h-4 w-72 max-w-full" />
-                <Skeleton className="h-4 w-56 max-w-full" />
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      ) : query.data?.data.length ? (
-        <div className="space-y-4">
-          <div className="grid gap-4 lg:grid-cols-2">
-            {query.data.data.map((booking) => (
-              <BookingCard key={booking.id} booking={booking} />
-            ))}
-          </div>
-          {query.data.meta.totalPages > 1 && (
-            <Pagination
-              page={query.data.meta.page}
-              totalPages={query.data.meta.totalPages}
-              onPageChange={setPage}
-            />
-          )}
-        </div>
-      ) : (
-        <EmptyState
-          title="No bookings yet"
-          description="Create your first lab booking request."
-          icon={CalendarDays}
-          action={
-            <Button asChild>
-              <Link to="/teacher/bookings/new">Create a booking</Link>
             </Button>
           }
         />
+        {countError && (
+          <p className="rounded-md border border-destructive/20 bg-destructive/5 p-3 text-sm text-destructive">
+            Could not load booking counts: {countError.error.message}
+          </p>
+        )}
+        <Tabs
+          value={status}
+          onValueChange={(value) => {
+            setStatus(value === 'all' ? 'all' : (value as BookingStatus))
+            setPage(1)
+          }}
+        >
+          <div className="overflow-x-auto">
+            <TabsList className="h-auto min-w-max">
+              {filters.map((filter) => (
+                <TabsTrigger key={filter.value} value={filter.value}>
+                  {filter.label} ({counts[filter.value] ?? '—'})
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </div>
+        </Tabs>
+        {query.isError ? (
+          <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-8 text-center">
+            <p className="font-medium">Could not load bookings</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {query.error.message}
+            </p>
+            <Button
+              variant="outline"
+              className="mt-4"
+              onClick={() => void query.refetch()}
+            >
+              Try again
+            </Button>
+          </div>
+        ) : query.isLoading ? (
+          <div className="grid gap-4 lg:grid-cols-2">
+            {Array.from({ length: 4 }, (_, index) => (
+              <Card key={`booking-skeleton-${index}`}>
+                <CardContent className="space-y-3 p-6">
+                  <Skeleton className="h-5 w-48" />
+                  <Skeleton className="h-4 w-72 max-w-full" />
+                  <Skeleton className="h-4 w-56 max-w-full" />
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        ) : query.data?.data.length ? (
+          <div className="space-y-4">
+            <div className="grid gap-4 lg:grid-cols-2">
+              {query.data.data.map((booking) => (
+                <BookingCard key={booking.id} booking={booking} />
+              ))}
+            </div>
+            {query.data.meta.totalPages > 1 && (
+              <Pagination
+                page={query.data.meta.page}
+                totalPages={query.data.meta.totalPages}
+                onPageChange={setPage}
+              />
+            )}
+          </div>
+        ) : (
+          <EmptyState
+            title="No bookings yet"
+            description="Create your first lab booking request."
+            icon={CalendarDays}
+            action={
+              <Button onClick={() => setNewBookingOpen(true)}>
+                Create a booking
+              </Button>
+            }
+          />
+        )}
+      </div>
+      {newBookingOpen && (
+        <NewBookingForm
+          open={newBookingOpen}
+          onOpenChange={setNewBookingOpen}
+        />
       )}
-    </div>
+    </>
   )
 }

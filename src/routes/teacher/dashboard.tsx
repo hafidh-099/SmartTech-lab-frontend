@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import {
   Beaker,
   CalendarDays,
@@ -7,6 +8,7 @@ import {
   Plus,
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { NewBookingForm } from '@/components/bookings/new-booking-form'
 import { DashboardError } from '@/components/dashboard/dashboard-error'
 import { DashboardSkeleton } from '@/components/dashboard/dashboard-skeleton'
 import { EmptyChart } from '@/components/dashboard/empty-chart'
@@ -39,6 +41,7 @@ import {
 import { formatDate, formatDateTime } from '@/lib/date'
 
 export default function TeacherDashboard() {
+  const [newBookingOpen, setNewBookingOpen] = useState(false)
   const { data, isLoading, isError, refetch } = useTeacherDashboard()
   const chemicalsQuery = useTeacherDashboardChemicals()
   const equipmentQuery = useTeacherDashboardEquipment()
@@ -47,19 +50,18 @@ export default function TeacherDashboard() {
   if (isError || !data) return <DashboardError onRetry={() => void refetch()} />
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="My Dashboard"
-        description="Your lab booking overview"
-        action={
-          <Button asChild>
-            <Link to="/teacher/bookings/new">
+    <>
+      <div className="space-y-6">
+        <PageHeader
+          title="My Dashboard"
+          description="Your lab booking overview"
+          action={
+            <Button onClick={() => setNewBookingOpen(true)}>
               <Plus className="mr-2 h-4 w-4" aria-hidden="true" />
               New Booking
-            </Link>
-          </Button>
-        }
-      />
+            </Button>
+          }
+        />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <StatCard
@@ -162,10 +164,15 @@ export default function TeacherDashboard() {
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base">
-              <FlaskConical className="h-4 w-4" />
-              Available Chemicals
-            </CardTitle>
+            <div className="flex min-w-0 items-center justify-between gap-3">
+              <CardTitle className="flex items-center gap-2 text-base">
+                <FlaskConical className="h-4 w-4" />
+                Available Chemicals
+              </CardTitle>
+              <Button variant="link" size="sm" className="h-auto shrink-0 p-0" asChild>
+                <Link to="/teacher/chemicals">View all</Link>
+              </Button>
+            </div>
           </CardHeader>
           <CardContent>
             {chemicalsQuery.isLoading ? (
@@ -225,10 +232,15 @@ export default function TeacherDashboard() {
 
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base">
-              <Beaker className="h-4 w-4" />
-              Available Apparatus
-            </CardTitle>
+            <div className="flex min-w-0 items-center justify-between gap-3">
+              <CardTitle className="flex items-center gap-2 text-base">
+                <Beaker className="h-4 w-4" />
+                Available Apparatus
+              </CardTitle>
+              <Button variant="link" size="sm" className="h-auto shrink-0 p-0" asChild>
+                <Link to="/teacher/equipment">View all</Link>
+              </Button>
+            </div>
           </CardHeader>
           <CardContent>
             {equipmentQuery.isLoading ? (
@@ -286,6 +298,13 @@ export default function TeacherDashboard() {
           </CardContent>
         </Card>
       </div>
-    </div>
+      </div>
+      {newBookingOpen && (
+        <NewBookingForm
+          open={newBookingOpen}
+          onOpenChange={setNewBookingOpen}
+        />
+      )}
+    </>
   )
 }
