@@ -33,6 +33,10 @@ const TeacherDashboard = lazy(() => import("./teacher/dashboard"));
 const TeacherBookings = lazy(() => import("./teacher/bookings"));
 const TeacherNewBooking = lazy(() => import("./teacher/bookings/new"));
 const TeacherBookingDetail = lazy(() => import("./teacher/bookings/detail"));
+const TeacherChemicals = lazy(() => import("./teacher/chemicals"));
+const TeacherChemicalDetail = lazy(
+  () => import("./teacher/chemical-detail"),
+);
 const EquipmentList = lazy(() => import("./shared/equipment/equipment-list"));
 const EquipmentDetail = lazy(
   () => import("./shared/equipment/equipment-detail"),
@@ -215,6 +219,38 @@ export const router = createBrowserRouter([
       path: "/teacher/dashboard",
       title: "Teacher Dashboard",
       element: dashboardPage(<TeacherDashboard />),
+    },
+    {
+      path: "/teacher/chemicals",
+      title: "Chemicals",
+      element: dashboardPage(<TeacherChemicals />),
+    },
+    {
+      path: "/teacher/chemicals/:id",
+      title: "Chemical details",
+      element: dashboardPage(<TeacherChemicalDetail />),
+    },
+    {
+      path: "/teacher/equipment",
+      title: "Equipment",
+      element: dashboardPage(
+        <EquipmentList
+          canEdit
+          canService={false}
+          basePath="/teacher/equipment"
+        />,
+      ),
+    },
+    {
+      path: "/teacher/equipment/:id",
+      title: "Equipment details",
+      element: dashboardPage(
+        <EquipmentDetail
+          canEdit
+          canService={false}
+          basePath="/teacher/equipment"
+        />,
+      ),
     },
     {
       path: "/teacher/bookings",

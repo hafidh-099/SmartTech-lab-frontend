@@ -34,6 +34,9 @@ import {
 } from '@/lib/equipment-dates'
 
 const statuses: EquipmentStatus[] = [
+  'safe',
+  'low',
+  'critical',
   'operational',
   'maintenance',
   'broken',
@@ -52,15 +55,20 @@ function formatTimestampInEAT(value: string) {
 
 interface EquipmentDetailProps {
   canEdit: boolean
+  canService?: boolean
+  basePath?: string
 }
 
-export default function EquipmentDetail({ canEdit }: EquipmentDetailProps) {
+export default function EquipmentDetail({
+  canEdit,
+  canService = canEdit,
+  basePath = canEdit ? '/technician/equipment' : '/dean/equipment',
+}: EquipmentDetailProps) {
   const { id = '' } = useParams()
   const query = useEquipmentItem(id)
   const [editOpen, setEditOpen] = useState(false)
   const [serviceOpen, setServiceOpen] = useState(false)
   const mutation = useUpdateEquipment(id)
-  const basePath = canEdit ? '/technician/equipment' : '/dean/equipment'
 
   if (query.isLoading) return <DashboardSkeleton sections={2} />
   if (query.isError || !query.data) {
@@ -181,24 +189,26 @@ export default function EquipmentDetail({ canEdit }: EquipmentDetailProps) {
                 <Button variant="outline" onClick={() => setEditOpen(true)}>
                   Edit equipment
                 </Button>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <span tabIndex={equipment.status === 'retired' ? 0 : -1}>
-                      <Button
-                        disabled={equipment.status === 'retired'}
-                        onClick={() => setServiceOpen(true)}
-                      >
-                        <Wrench className="mr-2 h-4 w-4" />
-                        Record service
-                      </Button>
-                    </span>
-                  </TooltipTrigger>
-                  {equipment.status === 'retired' && (
-                    <TooltipContent>
-                      Cannot service retired equipment
-                    </TooltipContent>
-                  )}
-                </Tooltip>
+                {canService && (
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <span tabIndex={equipment.status === 'retired' ? 0 : -1}>
+                        <Button
+                          disabled={equipment.status === 'retired'}
+                          onClick={() => setServiceOpen(true)}
+                        >
+                          <Wrench className="mr-2 h-4 w-4" />
+                          Record service
+                        </Button>
+                      </span>
+                    </TooltipTrigger>
+                    {equipment.status === 'retired' && (
+                      <TooltipContent>
+                        Cannot service retired equipment
+                      </TooltipContent>
+                    )}
+                  </Tooltip>
+                )}
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button variant="outline" disabled={mutation.isPending}>
@@ -276,11 +286,13 @@ export default function EquipmentDetail({ canEdit }: EquipmentDetailProps) {
             onOpenChange={setEditOpen}
             equipment={equipment}
           />
-          <ServiceDialog
-            open={serviceOpen}
-            onOpenChange={setServiceOpen}
-            equipment={equipment}
-          />
+          {canService && (
+            <ServiceDialog
+              open={serviceOpen}
+              onOpenChange={setServiceOpen}
+              equipment={equipment}
+            />
+          )}
         </>
       )}
     </div>

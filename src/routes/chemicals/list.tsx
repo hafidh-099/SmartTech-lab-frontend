@@ -48,7 +48,7 @@ import {
 import { useDebounce } from '@/hooks/use-debounce'
 
 interface ChemicalListProps {
-  role: 'dean' | 'technician'
+  role: 'dean' | 'technician' | 'teacher'
 }
 
 const statusValues: ChemicalStatus[] = ['safe', 'low', 'critical', 'expired']
@@ -157,8 +157,8 @@ export default function ChemicalList({ role }: ChemicalListProps) {
     page,
     limit: 10,
   })
-  const alertsQuery = useChemicalAlerts()
-  const expiringQuery = useExpiringChemicals(30)
+  const alertsQuery = useChemicalAlerts(role !== 'teacher')
+  const expiringQuery = useExpiringChemicals(30, role !== 'teacher')
 
   function changeStatus(value: string) {
     const next = value === 'all' ? 'all' : (value as ChemicalStatus)
@@ -195,11 +195,13 @@ export default function ChemicalList({ role }: ChemicalListProps) {
         }
       />
 
-      <AlertsBanner
-        stockAlerts={alertsQuery.data?.meta.total ?? 0}
-        expiring={expiringQuery.data?.meta.total ?? 0}
-        basePath={basePath}
-      />
+      {role !== 'teacher' && (
+        <AlertsBanner
+          stockAlerts={alertsQuery.data?.meta.total ?? 0}
+          expiring={expiringQuery.data?.meta.total ?? 0}
+          basePath={basePath}
+        />
+      )}
 
       <div className="flex flex-col gap-3 rounded-lg border p-4 sm:flex-row sm:items-center">
         <div className="relative min-w-0 flex-1">

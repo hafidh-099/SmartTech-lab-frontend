@@ -100,7 +100,7 @@ export function useChemical(id: string) {
   })
 }
 
-export function useChemicalAlerts() {
+export function useChemicalAlerts(enabled = true) {
   return useQuery({
     queryKey: ['chemicals', 'alerts'],
     queryFn: async () => {
@@ -109,10 +109,11 @@ export function useChemicalAlerts() {
       })
       return response.data
     },
+    enabled,
   })
 }
 
-export function useExpiringChemicals(days = 30) {
+export function useExpiringChemicals(days = 30, enabled = true) {
   return useQuery({
     queryKey: ['chemicals', 'expiring', days],
     queryFn: async () => {
@@ -121,6 +122,7 @@ export function useExpiringChemicals(days = 30) {
       })
       return response.data
     },
+    enabled,
   })
 }
 

@@ -22,7 +22,7 @@ import { useChemical } from '@/hooks/queries/use-chemicals'
 export default function ChemicalDetail({
   role,
 }: {
-  role: 'dean' | 'technician'
+  role: 'dean' | 'technician' | 'teacher'
 }) {
   const { id = '' } = useParams()
   const query = useChemical(id)

@@ -61,6 +61,9 @@ import {
 } from '@/lib/equipment-dates'
 
 const equipmentStatuses: EquipmentStatus[] = [
+  'safe',
+  'low',
+  'critical',
   'operational',
   'maintenance',
   'broken',
@@ -69,20 +72,25 @@ const equipmentStatuses: EquipmentStatus[] = [
 
 interface EquipmentListProps {
   canEdit: boolean
+  canService?: boolean
+  basePath?: string
 }
 
 function EquipmentRowActions({
   equipment,
   canEdit,
+  canService,
+  basePath,
 }: {
   equipment: Equipment
   canEdit: boolean
+  canService: boolean
+  basePath: string
 }) {
   const [editOpen, setEditOpen] = useState(false)
   const [serviceOpen, setServiceOpen] = useState(false)
   const [adjustOpen, setAdjustOpen] = useState(false)
   const updateMutation = useUpdateEquipment(equipment.id)
-  const basePath = canEdit ? '/technician/equipment' : '/dean/equipment'
 
   function changeStatus(status: EquipmentStatus) {
     if (status !== equipment.status) {
@@ -127,24 +135,26 @@ function EquipmentRowActions({
               </TooltipTrigger>
               <TooltipContent>Adjust quantity</TooltipContent>
             </Tooltip>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <span tabIndex={equipment.status === 'retired' ? 0 : -1}>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label={`Record service for ${equipment.name}`}
-                    disabled={equipment.status === 'retired'}
-                    onClick={() => setServiceOpen(true)}
-                  >
-                    <Wrench className="h-4 w-4" />
-                  </Button>
-                </span>
-              </TooltipTrigger>
-              {equipment.status === 'retired' && (
-                <TooltipContent>Cannot service retired equipment</TooltipContent>
-              )}
-            </Tooltip>
+            {canService && (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span tabIndex={equipment.status === 'retired' ? 0 : -1}>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      aria-label={`Record service for ${equipment.name}`}
+                      disabled={equipment.status === 'retired'}
+                      onClick={() => setServiceOpen(true)}
+                    >
+                      <Wrench className="h-4 w-4" />
+                    </Button>
+                  </span>
+                </TooltipTrigger>
+                {equipment.status === 'retired' && (
+                  <TooltipContent>Cannot service retired equipment</TooltipContent>
+                )}
+              </Tooltip>
+            )}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button
@@ -179,11 +189,13 @@ function EquipmentRowActions({
             onOpenChange={setEditOpen}
             equipment={equipment}
           />
-          <ServiceDialog
-            open={serviceOpen}
-            onOpenChange={setServiceOpen}
-            equipment={equipment}
-          />
+          {canService && (
+            <ServiceDialog
+              open={serviceOpen}
+              onOpenChange={setServiceOpen}
+              equipment={equipment}
+            />
+          )}
           <AdjustQuantityDialog
             open={adjustOpen}
             onOpenChange={setAdjustOpen}
@@ -195,7 +207,11 @@ function EquipmentRowActions({
   )
 }
 
-export default function EquipmentList({ canEdit }: EquipmentListProps) {
+export default function EquipmentList({
+  canEdit,
+  canService = canEdit,
+  basePath = canEdit ? '/technician/equipment' : '/dean/equipment',
+}: EquipmentListProps) {
   const [searchParams, setSearchParams] = useSearchParams()
   const [search, setSearch] = useState(searchParams.get('search') ?? '')
   const [status, setStatus] = useState<EquipmentStatus | 'all'>(() => {
@@ -413,6 +429,8 @@ export default function EquipmentList({ canEdit }: EquipmentListProps) {
                           <EquipmentRowActions
                             equipment={equipment}
                             canEdit={canEdit}
+                            canService={canService}
+                            basePath={basePath}
                           />
                         </TableCell>
                       </TableRow>

@@ -47,6 +47,8 @@ const NAV_BY_ROLE: Record<UserRole, NavItem[]> = {
   ],
   teacher: [
     { to: "/teacher/dashboard", label: "Dashboard", icon: LayoutDashboard },
+    { to: "/teacher/chemicals", label: "Chemicals", icon: FlaskConical },
+    { to: "/teacher/equipment", label: "Equipment", icon: Beaker },
     { to: "/teacher/bookings", label: "My Bookings", icon: CalendarDays },
   ],
   super_admin: [

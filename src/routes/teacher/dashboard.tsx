@@ -1,4 +1,11 @@
-import { CalendarDays, CheckCircle2, Clock, Plus } from 'lucide-react'
+import {
+  Beaker,
+  CalendarDays,
+  CheckCircle2,
+  Clock,
+  FlaskConical,
+  Plus,
+} from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { DashboardError } from '@/components/dashboard/dashboard-error'
 import { DashboardSkeleton } from '@/components/dashboard/dashboard-skeleton'
@@ -6,13 +13,35 @@ import { EmptyChart } from '@/components/dashboard/empty-chart'
 import { SectionCard } from '@/components/dashboard/section-card'
 import { StatCard } from '@/components/dashboard/stat-card'
 import { PageHeader } from '@/components/shared/page-header'
+import { StatusBadge } from '@/components/shared/status-badge'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card'
+import { Skeleton } from '@/components/ui/skeleton'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
 import { useTeacherDashboard } from '@/hooks/queries/use-dashboard'
+import {
+  useTeacherDashboardChemicals,
+  useTeacherDashboardEquipment,
+} from '@/hooks/queries/use-teacher-inventory'
 import { formatDate, formatDateTime } from '@/lib/date'
 
 export default function TeacherDashboard() {
   const { data, isLoading, isError, refetch } = useTeacherDashboard()
+  const chemicalsQuery = useTeacherDashboardChemicals()
+  const equipmentQuery = useTeacherDashboardEquipment()
 
   if (isLoading) return <DashboardSkeleton stats={3} sections={1} />
   if (isError || !data) return <DashboardError onRetry={() => void refetch()} />
@@ -128,6 +157,134 @@ export default function TeacherDashboard() {
             </div>
           )}
         </SectionCard>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <FlaskConical className="h-4 w-4" />
+              Available Chemicals
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {chemicalsQuery.isLoading ? (
+              <div className="space-y-3">
+                <Skeleton className="h-8 w-full" />
+                <Skeleton className="h-8 w-full" />
+                <Skeleton className="h-8 w-full" />
+              </div>
+            ) : chemicalsQuery.isError ? (
+              <p className="text-sm text-destructive">
+                Could not load chemicals: {chemicalsQuery.error.message}
+              </p>
+            ) : chemicalsQuery.data?.data.length ? (
+              <div className="overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Chemical</TableHead>
+                      <TableHead>Available</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead>Expiry</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {chemicalsQuery.data.data.map((chemical) => (
+                      <TableRow key={chemical.id}>
+                        <TableCell>
+                          <div className="font-medium">{chemical.name}</div>
+                          {chemical.formula && (
+                            <div className="font-mono text-xs text-muted-foreground">
+                              {chemical.formula}
+                            </div>
+                          )}
+                        </TableCell>
+                        <TableCell className="whitespace-nowrap">
+                          {Number(chemical.current_quantity).toLocaleString()}{' '}
+                          {chemical.unit}
+                        </TableCell>
+                        <TableCell>
+                          <StatusBadge status={chemical.status} />
+                        </TableCell>
+                        <TableCell>
+                          {chemical.expiry_date
+                            ? formatDate(chemical.expiry_date)
+                            : '—'}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground">No chemicals yet</p>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <Beaker className="h-4 w-4" />
+              Available Apparatus
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {equipmentQuery.isLoading ? (
+              <div className="space-y-3">
+                <Skeleton className="h-8 w-full" />
+                <Skeleton className="h-8 w-full" />
+                <Skeleton className="h-8 w-full" />
+              </div>
+            ) : equipmentQuery.isError ? (
+              <p className="text-sm text-destructive">
+                Could not load apparatus: {equipmentQuery.error.message}
+              </p>
+            ) : equipmentQuery.data?.data.length ? (
+              <div className="overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Apparatus</TableHead>
+                      <TableHead>Available</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead>Next service</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {equipmentQuery.data.data.map((item) => (
+                      <TableRow key={item.id}>
+                        <TableCell>
+                          <div className="font-medium">{item.name}</div>
+                          {item.category && (
+                            <div className="text-xs text-muted-foreground">
+                              {item.category}
+                            </div>
+                          )}
+                        </TableCell>
+                        <TableCell className="whitespace-nowrap">
+                          {Number(item.current_quantity).toLocaleString()}{' '}
+                          {item.unit}
+                        </TableCell>
+                        <TableCell>
+                          <StatusBadge status={item.status} />
+                        </TableCell>
+                        <TableCell>
+                          {item.next_service_date
+                            ? formatDate(item.next_service_date)
+                            : '—'}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground">No apparatus yet</p>
+            )}
+          </CardContent>
+        </Card>
       </div>
     </div>
   )
