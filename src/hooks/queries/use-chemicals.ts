@@ -66,8 +66,8 @@ export interface UpdateChemicalBody {
   name: string
   formula: string | null
   unit: ChemicalUnit
-  minThreshold: number
-  expiryDate: string | null
+  min_threshold: number
+  expiry_date: string | null
 }
 
 export interface RestockChemicalBody {
@@ -77,6 +77,25 @@ export interface RestockChemicalBody {
 
 function showMutationError(error: unknown, fallback: string) {
   toast.error(isApiError(error) ? error.message : fallback)
+}
+
+function showUpdateChemicalError(error: unknown) {
+  if (!isApiError(error)) {
+    toast.error('Internal server error')
+    return
+  }
+
+  if (error.backendMessage) {
+    toast.error(error.backendMessage)
+  } else if (
+    error.status !== undefined &&
+    error.status >= 400 &&
+    error.status < 500
+  ) {
+    toast.error('Could not save changes. Check the form and try again.')
+  } else {
+    toast.error('Internal server error')
+  }
 }
 
 export function useChemicals(params: ChemicalQueryParams) {
@@ -145,8 +164,9 @@ export function useCreateChemical() {
 export function useUpdateChemical(id: string) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async (body: UpdateChemicalBody) => {
-      const response = await api.patch<Chemical>(`/chemicals/${id}`, body)
+    mutationFn: async (payload: UpdateChemicalBody) => {
+      console.debug('[PATCH chemical]', payload)
+      const response = await api.patch<Chemical>(`/chemicals/${id}`, payload)
       return response.data
     },
     onSuccess: () => {
@@ -154,8 +174,7 @@ export function useUpdateChemical(id: string) {
       void queryClient.invalidateQueries({ queryKey: ['chemicals'] })
       void queryClient.invalidateQueries({ queryKey: ['chemical', id] })
     },
-    onError: (error: unknown) =>
-      showMutationError(error, 'Could not update chemical'),
+    onError: showUpdateChemicalError,
   })
 }
 

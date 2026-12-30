@@ -7,6 +7,7 @@ export interface ApiEnvelope<T> {
 export interface ApiError {
   code: string
   message: string
+  backendMessage?: string
   status?: number
 }
 

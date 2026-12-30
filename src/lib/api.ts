@@ -43,20 +43,44 @@ function normalizeError(error: AxiosError): ApiError {
   const body =
     typeof responseBody === 'object' && responseBody !== null
       ? (responseBody as {
-          error?: { code?: string; message?: string }
-          message?: string
+          error?: { code?: string; message?: string; details?: unknown }
+          message?: string | string[]
         })
       : undefined
+  const validationMessages = extractValidationMessages(
+    body?.error?.details ?? body?.message,
+  )
+  const backendMessage =
+    validationMessages.join('; ') ||
+    body?.error?.message ||
+    (typeof body?.message === 'string' ? body.message : undefined)
 
   return {
     code: body?.error?.code ?? 'UNKNOWN',
-    message:
-      body?.error?.message ??
-      body?.message ??
-      error.message ??
-      'Something went wrong',
+    message: backendMessage ?? error.message ?? 'Something went wrong',
+    backendMessage,
     status: error.response?.status,
   }
+}
+
+function extractValidationMessages(details: unknown): string[] {
+  if (!Array.isArray(details)) return []
+  return details.flatMap((detail: unknown) => {
+    if (typeof detail === 'string') return [detail]
+    if (
+      typeof detail !== 'object' ||
+      detail === null ||
+      !('constraints' in detail)
+    ) {
+      return []
+    }
+    const constraints = detail.constraints
+    return typeof constraints === 'object' && constraints !== null
+      ? Object.values(constraints).filter(
+          (message): message is string => typeof message === 'string',
+        )
+      : []
+  })
 }
 
 api.interceptors.response.use(
