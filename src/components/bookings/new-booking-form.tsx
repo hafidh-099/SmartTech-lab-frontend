@@ -3,7 +3,10 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import { z } from 'zod'
-import { ItemsSelector } from '@/components/bookings/items-selector'
+import {
+  bookingItemKey,
+  ItemsSelector,
+} from '@/components/bookings/items-selector'
 import { FormField } from '@/components/shared/form-field'
 import { Button } from '@/components/ui/button'
 import {
@@ -35,6 +38,8 @@ import {
   useLabs,
   type BookingItem,
 } from '@/hooks/queries/use-bookings'
+import { useChemicals } from '@/hooks/queries/use-chemicals'
+import { useEquipment } from '@/hooks/queries/use-equipment'
 import {
   dateTimeLocalToISO,
   minBookingDateTime,
@@ -75,7 +80,100 @@ const bookingSchema = z
     }
   })
 
+const requestedItemsSchema = z.array(
+  z
+    .object({
+      quantity: z.coerce.number().positive(),
+      chemical: z
+        .object({ currentQuantity: z.coerce.number() })
+        .nullable()
+        .optional(),
+      equipment: z
+        .object({
+          currentQuantity: z.coerce.number(),
+          status: z.string().optional(),
+        })
+        .nullable()
+        .optional(),
+      chemicalId: z.string().nullable().optional(),
+      equipmentId: z.string().nullable().optional(),
+    })
+    .superRefine((item, context) => {
+      if (Boolean(item.chemicalId) === Boolean(item.equipmentId)) {
+        context.addIssue({
+          code: 'custom',
+          path: ['quantity'],
+          message: 'Requested item is no longer available',
+        })
+        return
+      }
+      const available =
+        item.chemical?.currentQuantity ?? item.equipment?.currentQuantity
+      const equipmentUnavailable =
+        item.equipmentId &&
+        (!item.equipment ||
+          item.equipment.status === 'retired' ||
+          item.equipment.status === 'broken')
+      if (available === undefined || equipmentUnavailable) {
+        context.addIssue({
+          code: 'custom',
+          path: ['quantity'],
+          message: 'Requested item is no longer available',
+        })
+      } else if (item.quantity > available) {
+        context.addIssue({
+          code: 'custom',
+          path: ['quantity'],
+          message: 'Requested quantity exceeds available stock',
+        })
+      }
+    }),
+)
+
 type BookingFormValues = z.infer<typeof bookingSchema>
+
+function getInvalidStockItemKeys(items: BookingItem[]): string[] {
+  return items
+    .filter((item) => {
+      const quantity = Number(item.quantity)
+      const available = Number(
+        item.chemical?.currentQuantity ?? item.equipment?.currentQuantity,
+      )
+      return (
+        !Number.isFinite(quantity) ||
+        quantity <= 0 ||
+        !Number.isFinite(available) ||
+        quantity > available ||
+        Boolean(
+          item.equipmentId &&
+            (!item.equipment ||
+              item.equipment.status === 'retired' ||
+              item.equipment.status === 'broken'),
+        )
+      )
+    })
+    .map(bookingItemKey)
+}
+
+function mergeRequestedItems(items: BookingItem[]): BookingItem[] {
+  const mergedItems = new Map<string, BookingItem>()
+  for (const item of items) {
+    const key = bookingItemKey(item)
+    const existing = mergedItems.get(key)
+    mergedItems.set(
+      key,
+      existing
+        ? {
+            ...existing,
+            quantity: Number(
+              (Number(existing.quantity) + Number(item.quantity)).toFixed(3),
+            ),
+          }
+        : { ...item },
+    )
+  }
+  return [...mergedItems.values()]
+}
 
 interface NewBookingFormProps {
   open: boolean
@@ -84,8 +182,15 @@ interface NewBookingFormProps {
 
 export function NewBookingForm({ open, onOpenChange }: NewBookingFormProps) {
   const labsQuery = useLabs()
+  const chemicalsQuery = useChemicals({
+    page: 1,
+    limit: 100,
+    includeInactive: false,
+  })
+  const equipmentQuery = useEquipment({ page: 1, limit: 100 })
   const createMutation = useCreateBooking()
   const [items, setItems] = useState<BookingItem[]>([])
+  const [invalidItemKeys, setInvalidItemKeys] = useState<string[]>([])
   const {
     register,
     handleSubmit,
@@ -112,10 +217,82 @@ export function NewBookingForm({ open, onOpenChange }: NewBookingFormProps) {
     if (open) {
       reset()
       setItems([])
+      setInvalidItemKeys([])
     }
   }, [open, reset])
 
-  function onSubmit(values: BookingFormValues) {
+  async function onSubmit(values: BookingFormValues) {
+    let currentItems = items
+    if (items.length > 0) {
+      const [chemicalStock, equipmentStock] = await Promise.all([
+        items.some((item) => item.chemicalId)
+          ? chemicalsQuery.refetch()
+          : Promise.resolve(undefined),
+        items.some((item) => item.equipmentId)
+          ? equipmentQuery.refetch()
+          : Promise.resolve(undefined),
+      ])
+      if (chemicalStock?.isError || equipmentStock?.isError) {
+        toast.error('Could not verify available stock. Please try again.')
+        return
+      }
+      currentItems = items.map((item) => ({
+        ...item,
+        chemical: item.chemicalId
+          ? (chemicalStock?.data?.data.find(
+              (chemical) => chemical.id === item.chemicalId,
+            ) ?? null)
+          : item.chemical,
+        equipment: item.equipmentId
+          ? (equipmentStock?.data?.data.find(
+              (equipment) => equipment.id === item.equipmentId,
+            ) ?? null)
+          : item.equipment,
+      }))
+      setItems(currentItems)
+    }
+
+    currentItems = mergeRequestedItems(currentItems)
+    setItems(currentItems)
+    const itemValidation = requestedItemsSchema.safeParse(currentItems)
+    const invalidStockItemKeys = getInvalidStockItemKeys(currentItems)
+    if (
+      !itemValidation.success ||
+      invalidStockItemKeys.length > 0 ||
+      invalidItemKeys.length > 0
+    ) {
+      const invalidIndexes = new Set(
+        (itemValidation.success ? [] : itemValidation.error.issues)
+          .map((issue) => issue.path[0])
+          .filter((index): index is number => typeof index === 'number'),
+      )
+      setInvalidItemKeys(
+        [
+          ...new Set([
+            ...invalidItemKeys,
+            ...invalidStockItemKeys,
+            currentItems
+              .filter((_, index) => invalidIndexes.has(index))
+              .map(bookingItemKey),
+          ]),
+        ],
+      )
+      const hasStockError =
+        invalidItemKeys.length > 0 ||
+        invalidStockItemKeys.length > 0 ||
+        (!itemValidation.success &&
+          itemValidation.error.issues.some(
+            (issue) =>
+              issue.message === 'Requested quantity exceeds available stock',
+          ))
+      toast.error(
+        hasStockError
+          ? 'Requested quantity exceeds available stock'
+          : 'Requested item is no longer available',
+      )
+      return
+    }
+    setInvalidItemKeys([])
     createMutation.mutate(
       {
         labId: values.labId,
@@ -127,11 +304,10 @@ export function NewBookingForm({ open, onOpenChange }: NewBookingFormProps) {
         endTime: dateTimeLocalToISO(values.endTime),
         priority: values.priority,
         description: values.description.trim() || undefined,
-        items: items.map((item) => ({
-          ...(item.chemicalId ? { chemicalId: item.chemicalId } : {}),
-          ...(item.equipmentId ? { equipmentId: item.equipmentId } : {}),
+        items: currentItems.map((item) => ({
+          item_type: item.chemicalId ? 'chemical' : 'equipment',
+          item_id: item.chemicalId ?? item.equipmentId!,
           quantity: Number(item.quantity),
-          unit: item.unit,
         })),
       },
       {
@@ -143,6 +319,9 @@ export function NewBookingForm({ open, onOpenChange }: NewBookingFormProps) {
               description: messages.join(' '),
             })
           }
+          reset()
+          setItems([])
+          setInvalidItemKeys([])
           onOpenChange(false)
         },
       },
@@ -348,7 +527,27 @@ export function NewBookingForm({ open, onOpenChange }: NewBookingFormProps) {
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="p-4 pt-0">
-                  <ItemsSelector items={items} onChange={setItems} />
+                  <ItemsSelector
+                    items={items}
+                    onChange={(nextItems) => {
+                      const uniqueItems = mergeRequestedItems(nextItems)
+                      setItems(uniqueItems)
+                      setInvalidItemKeys(
+                        getInvalidStockItemKeys(uniqueItems),
+                      )
+                    }}
+                    onInvalidItemKeysChange={(keys) =>
+                      setInvalidItemKeys([
+                        ...new Set([
+                          ...keys,
+                          ...getInvalidStockItemKeys(
+                            mergeRequestedItems(items),
+                          ),
+                        ]),
+                      ])
+                    }
+                    invalidItemKeys={invalidItemKeys}
+                  />
                 </CardContent>
               </Card>
             </form>
@@ -366,7 +565,12 @@ export function NewBookingForm({ open, onOpenChange }: NewBookingFormProps) {
           <Button
             type="submit"
             form="new-booking-form"
-            disabled={createMutation.isPending || labsQuery.isError}
+            disabled={
+              createMutation.isPending ||
+              labsQuery.isError ||
+              invalidItemKeys.length > 0 ||
+              getInvalidStockItemKeys(mergeRequestedItems(items)).length > 0
+            }
           >
             {createMutation.isPending ? 'Submitting…' : 'Submit booking request'}
           </Button>

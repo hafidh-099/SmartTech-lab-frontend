@@ -19,7 +19,13 @@ export interface BookingItem {
     status?: string;
     currentQuantity?: string | number;
   } | null;
-  equipment?: { id: string; name: string; status?: string } | null;
+  equipment?: {
+    id: string;
+    name: string;
+    status?: string;
+    unit?: string;
+    currentQuantity?: string | number;
+  } | null;
 }
 
 export interface BookingWarning {
@@ -82,10 +88,9 @@ export interface CreateBookingBody {
   endTime: string;
   priority: "normal" | "urgent";
   items: {
-    chemicalId?: string;
-    equipmentId?: string;
+    item_type: "chemical" | "equipment";
+    item_id: string;
     quantity: number;
-    unit: string;
   }[];
 }
 

@@ -4,6 +4,7 @@ import { api } from '@/lib/api'
 import { isApiError } from '@/types/api'
 
 export type BreakageItemType = 'glassware' | 'equipment' | 'chemical'
+export type TrackedBreakageItemType = Exclude<BreakageItemType, 'glassware'>
 export type BreakageStatus = 'unpaid' | 'paid' | 'waived'
 
 export interface Breakage {
@@ -52,7 +53,7 @@ export interface BreakageQueryParams {
   status?: BreakageStatus
   studentName?: string
   studentClass?: string
-  itemType?: BreakageItemType
+  itemType?: TrackedBreakageItemType
   from?: string
   to?: string
   page?: number
@@ -60,14 +61,14 @@ export interface BreakageQueryParams {
 }
 
 export interface CreateBreakageBody {
-  itemType: BreakageItemType
-  itemName: string
-  chemicalId?: string
-  equipmentId?: string
-  studentName: string
-  studentClass: string
+  item_type: TrackedBreakageItemType
+  item_name: string
+  chemical_id?: string
+  equipment_id?: string
+  student_name: string
+  student_class: string
   quantity: number
-  penaltyAmount: number
+  penalty_amount: number
   notes?: string
 }
 
@@ -140,8 +141,15 @@ export function useLogBreakage() {
       void queryClient.invalidateQueries({ queryKey: ['chemicals'] })
       void queryClient.invalidateQueries({ queryKey: ['equipment'] })
     },
-    onError: (error: unknown) =>
-      showMutationError(error, 'Could not log breakage'),
+    onError: (error: unknown) => {
+      if (isApiError(error) && error.backendMessage) {
+        toast.error(error.backendMessage)
+      } else if (!isApiError(error) || (error.status ?? 500) >= 500) {
+        toast.error('Internal server error')
+      } else {
+        toast.error('Could not log breakage. Check the form and try again.')
+      }
+    },
   })
 }
 
@@ -173,6 +181,8 @@ export function useWaiveBreakage(id: string) {
     onSuccess: () => {
       toast.success('Penalty waived')
       void queryClient.invalidateQueries({ queryKey: ['breakages'] })
+      void queryClient.invalidateQueries({ queryKey: ['chemicals'] })
+      void queryClient.invalidateQueries({ queryKey: ['equipment'] })
     },
     onError: (error: unknown) =>
       showMutationError(error, 'Could not waive penalty'),

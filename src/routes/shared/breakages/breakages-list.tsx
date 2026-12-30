@@ -50,8 +50,8 @@ import {
   useBreakageSummary,
   useBreakages,
   type Breakage,
-  type BreakageItemType,
   type BreakageStatus,
+  type TrackedBreakageItemType,
 } from '@/hooks/queries/use-breakages'
 import { useDebounce } from '@/hooks/use-debounce'
 import { formatDate } from '@/lib/date'
@@ -61,8 +61,12 @@ interface BreakagesListProps {
   canManage: boolean
 }
 
-const itemTypes: BreakageItemType[] = ['glassware', 'equipment', 'chemical']
+const itemTypes: TrackedBreakageItemType[] = ['chemical', 'equipment']
 const breakageStatuses: BreakageStatus[] = ['unpaid', 'paid', 'waived']
+
+function itemTypeLabel(itemType: Breakage['itemType']): string {
+  return itemType === 'chemical' ? 'Chemical' : 'Equipment'
+}
 
 function BreakageDetailsDialog({
   breakage,
@@ -88,7 +92,7 @@ function BreakageDetailsDialog({
           </DialogHeader>
           <dl className="grid grid-cols-2 gap-3 text-sm">
             <dt className="text-muted-foreground">Item</dt>
-            <dd>{breakage.itemName} ({breakage.itemType})</dd>
+            <dd>{breakage.itemName} ({itemTypeLabel(breakage.itemType)})</dd>
             <dt className="text-muted-foreground">Quantity</dt>
             <dd>{breakage.quantity}</dd>
             <dt className="text-muted-foreground">Penalty</dt>
@@ -129,8 +133,9 @@ export default function BreakagesList({ canManage }: BreakagesListProps) {
     const initial = searchParams.get('status')
     return breakageStatuses.find((value) => value === initial) ?? 'all'
   })
-  const [itemType, setItemType] = useState<BreakageItemType | 'all'>(() => {
+  const [itemType, setItemType] = useState<TrackedBreakageItemType | 'all'>(() => {
     const initial = searchParams.get('itemType')
+    if (initial === 'glassware') return 'equipment'
     return itemTypes.find((value) => value === initial) ?? 'all'
   })
   const [page, setPage] = useState(1)
@@ -153,7 +158,7 @@ export default function BreakagesList({ canManage }: BreakagesListProps) {
 
   function updateFilters(next: {
     status?: BreakageStatus | 'all'
-    itemType?: BreakageItemType | 'all'
+    itemType?: TrackedBreakageItemType | 'all'
   }) {
     setPage(1)
     const params = new URLSearchParams(searchParams)
@@ -271,7 +276,7 @@ export default function BreakagesList({ canManage }: BreakagesListProps) {
         <Select
           value={itemType}
           onValueChange={(value) =>
-            updateFilters({ itemType: value as BreakageItemType | 'all' })
+            updateFilters({ itemType: value as TrackedBreakageItemType | 'all' })
           }
         >
           <SelectTrigger className="sm:w-44" aria-label="Filter by item type">
@@ -280,8 +285,8 @@ export default function BreakagesList({ canManage }: BreakagesListProps) {
           <SelectContent>
             <SelectItem value="all">All item types</SelectItem>
             {itemTypes.map((value) => (
-              <SelectItem key={value} value={value} className="capitalize">
-                {value}
+              <SelectItem key={value} value={value}>
+                {value === 'chemical' ? 'Chemical' : 'Equipment'}
               </SelectItem>
             ))}
           </SelectContent>
@@ -363,7 +368,7 @@ export default function BreakagesList({ canManage }: BreakagesListProps) {
                   <TableCell>
                     <div>{breakage.itemName}</div>
                     <Badge variant="outline" className="mt-1 capitalize">
-                      {breakage.itemType}
+                      {itemTypeLabel(breakage.itemType)}
                     </Badge>
                   </TableCell>
                   <TableCell>{breakage.quantity}</TableCell>

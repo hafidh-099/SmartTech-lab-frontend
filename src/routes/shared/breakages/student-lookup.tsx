@@ -145,7 +145,9 @@ export default function StudentLookup() {
                       <TableCell>
                         {breakage.itemName}
                         <span className="ml-2 text-xs capitalize text-muted-foreground">
-                          {breakage.itemType}
+                          {breakage.itemType === 'chemical'
+                            ? 'Chemical'
+                            : 'Equipment'}
                         </span>
                       </TableCell>
                       <TableCell>{breakage.quantity}</TableCell>

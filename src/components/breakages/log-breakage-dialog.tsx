@@ -25,14 +25,12 @@ import { useChemicals } from '@/hooks/queries/use-chemicals'
 import { useEquipment } from '@/hooks/queries/use-equipment'
 import {
   useLogBreakage,
-  type BreakageItemType,
   type CreateBreakageBody,
 } from '@/hooks/queries/use-breakages'
 
 const logBreakageSchema = z
   .object({
-    itemType: z.enum(['glassware', 'equipment', 'chemical']),
-    itemName: z.string().trim().min(1, 'Item name is required').max(150),
+    itemType: z.enum(['equipment', 'chemical']),
     chemicalId: z.string(),
     equipmentId: z.string(),
     studentName: z.string().trim().min(1, 'Student name is required').max(255),
@@ -52,11 +50,25 @@ const logBreakageSchema = z
         message: 'Select a chemical',
       })
     }
+    if (values.itemType === 'chemical' && values.equipmentId) {
+      context.addIssue({
+        code: 'custom',
+        path: ['equipmentId'],
+        message: 'Equipment cannot be linked to a chemical breakage',
+      })
+    }
     if (values.itemType === 'equipment' && !values.equipmentId) {
       context.addIssue({
         code: 'custom',
         path: ['equipmentId'],
         message: 'Select equipment',
+      })
+    }
+    if (values.itemType === 'equipment' && values.chemicalId) {
+      context.addIssue({
+        code: 'custom',
+        path: ['chemicalId'],
+        message: 'Chemical cannot be linked to an equipment breakage',
       })
     }
   })
@@ -86,8 +98,7 @@ export function LogBreakageDialog({
   } = useForm<LogBreakageValues>({
     resolver: zodResolver(logBreakageSchema),
     defaultValues: {
-      itemType: 'glassware',
-      itemName: '',
+      itemType: 'equipment',
       chemicalId: '',
       equipmentId: '',
       studentName: '',
@@ -123,15 +134,18 @@ export function LogBreakageDialog({
   }, [open, reset])
 
   function changeItemType(value: string) {
-    const next = value as BreakageItemType
+    const next = value as LogBreakageValues['itemType']
     setValue('itemType', next, { shouldValidate: true })
     setValue('chemicalId', '', { shouldValidate: true })
     setValue('equipmentId', '', { shouldValidate: true })
   }
 
   function onSubmit(values: LogBreakageValues) {
-    if (values.itemType === 'chemical' && selectedChemical &&
-      values.quantity > Number(selectedChemical.currentQuantity)) {
+    if (
+      values.itemType === 'chemical' &&
+      selectedChemical &&
+      values.quantity > Number(selectedChemical.currentQuantity)
+    ) {
       setError('quantity', {
         message: `Only ${selectedChemical.currentQuantity} ${selectedChemical.unit} available.`,
       })
@@ -147,16 +161,28 @@ export function LogBreakageDialog({
       })
       return
     }
+    const selectedName =
+      values.itemType === 'chemical'
+        ? selectedChemical?.name
+        : selectedEquipment?.name
+    if (!selectedName) {
+      setError(
+        values.itemType === 'chemical' ? 'chemicalId' : 'equipmentId',
+        { message: 'Select an available inventory item' },
+      )
+      return
+    }
     const body: CreateBreakageBody = {
-      itemType: values.itemType,
-      itemName: values.itemName,
-      studentName: values.studentName,
-      studentClass: values.studentClass,
+      item_type: values.itemType,
+      item_name: selectedName,
+      student_name: values.studentName,
+      student_class: values.studentClass,
       quantity: values.quantity,
-      penaltyAmount: values.penaltyAmount,
-      notes: values.notes || undefined,
-      chemicalId: values.itemType === 'chemical' ? values.chemicalId : undefined,
-      equipmentId:
+      penalty_amount: values.penaltyAmount,
+      notes: values.notes,
+      chemical_id:
+        values.itemType === 'chemical' ? values.chemicalId : undefined,
+      equipment_id:
         values.itemType === 'equipment' ? values.equipmentId : undefined,
     }
     mutation.mutate(body, {
@@ -171,158 +197,183 @@ export function LogBreakageDialog({
         if (!mutation.isPending) onOpenChange(nextOpen)
       }}
     >
-      <DialogContent className="max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
+      <DialogContent className="grid max-h-[90vh] grid-rows-[auto_minmax(0,1fr)] overflow-hidden p-0">
+        <DialogHeader className="border-b p-4 pr-12 text-left sm:p-6 sm:pr-14">
           <DialogTitle>Log breakage</DialogTitle>
           <DialogDescription>
             Record a damaged item and the associated student penalty.
           </DialogDescription>
         </DialogHeader>
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="breakage-item-type">Item type</Label>
-            <Select value={itemType} onValueChange={changeItemType}>
-              <SelectTrigger id="breakage-item-type">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="glassware">Glassware</SelectItem>
-                <SelectItem value="equipment">Equipment</SelectItem>
-                <SelectItem value="chemical">Chemical</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-          {itemType === 'chemical' && (
+        <form
+          onSubmit={handleSubmit(onSubmit)}
+          className="flex min-h-0 flex-col overflow-hidden"
+        >
+          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 sm:p-6">
             <div className="space-y-2">
-              <Label htmlFor="breakage-chemical">Linked chemical</Label>
-              <Select
-                value={chemicalId || 'none'}
-                onValueChange={(value) =>
-                  setValue('chemicalId', value === 'none' ? '' : value, {
-                    shouldValidate: true,
-                  })
-                }
-              >
-                <SelectTrigger id="breakage-chemical">
-                  <SelectValue placeholder="Select a chemical" />
+              <Label htmlFor="breakage-item-type">Item type</Label>
+              <Select value={itemType} onValueChange={changeItemType}>
+                <SelectTrigger id="breakage-item-type">
+                  <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="none">Select a chemical</SelectItem>
-                  {(chemicalsQuery.data?.data ?? [])
-                    .filter((chemical) => chemical.isActive)
-                    .map((chemical) => (
-                      <SelectItem key={chemical.id} value={chemical.id}>
-                        {chemical.name} · {chemical.currentQuantity} {chemical.unit}
+                  <SelectItem value="chemical">Chemical</SelectItem>
+                  <SelectItem value="equipment">Equipment</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            {itemType === 'chemical' && (
+              <div className="space-y-2">
+                <Label htmlFor="breakage-chemical">Linked chemical</Label>
+                <Select
+                  value={chemicalId || 'none'}
+                  onValueChange={(value) =>
+                    setValue('chemicalId', value === 'none' ? '' : value, {
+                      shouldValidate: true,
+                    })
+                  }
+                >
+                  <SelectTrigger id="breakage-chemical">
+                    <SelectValue placeholder="Select a chemical" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">Select a chemical</SelectItem>
+                    {(chemicalsQuery.data?.data ?? [])
+                      .filter((chemical) => chemical.isActive)
+                      .map((chemical) => (
+                        <SelectItem key={chemical.id} value={chemical.id}>
+                          {chemical.name} · {chemical.currentQuantity}{' '}
+                          {chemical.unit}
+                        </SelectItem>
+                      ))}
+                  </SelectContent>
+                </Select>
+                {selectedChemical && (
+                  <p className="text-sm text-muted-foreground">
+                    Selected: {selectedChemical.name} (
+                    {selectedChemical.formula || '—'}) ·{' '}
+                    {selectedChemical.currentQuantity} {selectedChemical.unit}
+                  </p>
+                )}
+                {errors.chemicalId && (
+                  <p className="text-sm text-destructive">
+                    {errors.chemicalId.message}
+                  </p>
+                )}
+                {chemicalsQuery.isError && (
+                  <p className="text-sm text-destructive">
+                    Could not load chemicals. Please retry.
+                  </p>
+                )}
+              </div>
+            )}
+            {itemType === 'equipment' && (
+              <div className="space-y-2">
+                <Label htmlFor="breakage-equipment">Linked equipment</Label>
+                <Select
+                  value={equipmentId || 'none'}
+                  onValueChange={(value) =>
+                    setValue('equipmentId', value === 'none' ? '' : value, {
+                      shouldValidate: true,
+                    })
+                  }
+                >
+                  <SelectTrigger id="breakage-equipment">
+                    <SelectValue placeholder="Select equipment" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">Select equipment</SelectItem>
+                    {(equipmentQuery.data?.data ?? []).map((equipment) => (
+                      <SelectItem key={equipment.id} value={equipment.id}>
+                        {equipment.name} ·{' '}
+                        {equipment.category || 'Uncategorised'} ·{' '}
+                        {equipment.currentQuantity} {equipment.unit}
                       </SelectItem>
                     ))}
-                </SelectContent>
-              </Select>
-              {errors.chemicalId && (
-                <p className="text-sm text-destructive">
-                  {errors.chemicalId.message}
-                </p>
-              )}
-              {chemicalsQuery.isError && (
-                <p className="text-sm text-destructive">
-                  Could not load chemicals. Please retry.
-                </p>
-              )}
-            </div>
-          )}
-          {itemType === 'equipment' && (
-            <div className="space-y-2">
-              <Label htmlFor="breakage-equipment">Linked equipment</Label>
-              <Select
-                value={watch('equipmentId') || 'none'}
-                onValueChange={(value) =>
-                  setValue('equipmentId', value === 'none' ? '' : value, {
-                    shouldValidate: true,
-                  })
-                }
-              >
-                <SelectTrigger id="breakage-equipment">
-                  <SelectValue placeholder="Select equipment" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="none">Select equipment</SelectItem>
-                  {(equipmentQuery.data?.data ?? []).map((equipment) => (
-                    <SelectItem key={equipment.id} value={equipment.id}>
-                      {equipment.name} · {equipment.currentQuantity} {equipment.unit}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              {errors.equipmentId && (
-                <p className="text-sm text-destructive">
-                  {errors.equipmentId.message}
-                </p>
-              )}
-              {equipmentQuery.isError && (
-                <p className="text-sm text-destructive">
-                  Could not load equipment. Please retry.
-                </p>
-              )}
-            </div>
-          )}
-          <FormField
-            id="breakage-item-name"
-            label="Item name"
-            placeholder="e.g. Beaker 250mL"
-            maxLength={150}
-            error={errors.itemName?.message}
-            registration={register('itemName')}
-          />
-          <div className="grid gap-4 sm:grid-cols-2">
-            <FormField
-              id="breakage-student"
-              label="Student name"
-              maxLength={255}
-              error={errors.studentName?.message}
-              registration={register('studentName')}
-            />
-            <FormField
-              id="breakage-class"
-              label="Student class"
-              placeholder="e.g. Form 3B"
-              maxLength={50}
-              error={errors.studentClass?.message}
-              registration={register('studentClass')}
-            />
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <FormField
-              id="breakage-quantity"
-              label="Quantity"
-              type="number"
-              min={1}
-              step={1}
-              error={
-                exceedsStock
-                  ? `Only ${selectedChemical?.currentQuantity} ${selectedChemical?.unit} available.`
-                  : exceedsEquipmentStock
-                    ? `Only ${selectedEquipment?.currentQuantity} ${selectedEquipment?.unit} available.`
-                  : errors.quantity?.message
-              }
-              registration={register('quantity', { valueAsNumber: true })}
-            />
-            <FormField
-              id="breakage-penalty"
-              label="Penalty amount (TZS)"
-              type="number"
-              min={0}
-              step="0.01"
-              error={errors.penaltyAmount?.message}
-              registration={register('penaltyAmount', { valueAsNumber: true })}
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="breakage-notes">Notes (optional)</Label>
-            <Textarea id="breakage-notes" rows={3} {...register('notes')} />
-            {errors.notes && (
-              <p className="text-sm text-destructive">{errors.notes.message}</p>
+                  </SelectContent>
+                </Select>
+                {selectedEquipment && (
+                  <p className="text-sm text-muted-foreground">
+                    Selected: {selectedEquipment.name} ·{' '}
+                    {selectedEquipment.category || '—'} ·{' '}
+                    {selectedEquipment.currentQuantity} {selectedEquipment.unit}
+                  </p>
+                )}
+                {errors.equipmentId && (
+                  <p className="text-sm text-destructive">
+                    {errors.equipmentId.message}
+                  </p>
+                )}
+                {equipmentQuery.isError && (
+                  <p className="text-sm text-destructive">
+                    Could not load equipment. Please retry.
+                  </p>
+                )}
+              </div>
             )}
+            <div className="grid gap-4 sm:grid-cols-2">
+              <FormField
+                id="breakage-student"
+                label="Student name"
+                maxLength={255}
+                error={errors.studentName?.message}
+                registration={register('studentName')}
+              />
+              <FormField
+                id="breakage-class"
+                label="Student class"
+                placeholder="e.g. Form 3B"
+                maxLength={50}
+                error={errors.studentClass?.message}
+                registration={register('studentClass')}
+              />
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <FormField
+                id="breakage-quantity"
+                label={
+                  selectedChemical
+                    ? `Quantity (${selectedChemical.unit})`
+                    : selectedEquipment
+                      ? `Quantity (${selectedEquipment.unit})`
+                      : 'Quantity'
+                }
+                type="number"
+                min={1}
+                max={
+                  selectedChemical?.currentQuantity ??
+                  selectedEquipment?.currentQuantity
+                }
+                step={1}
+                error={
+                  exceedsStock
+                    ? `Only ${selectedChemical?.currentQuantity} ${selectedChemical?.unit} available.`
+                    : exceedsEquipmentStock
+                      ? `Only ${selectedEquipment?.currentQuantity} ${selectedEquipment?.unit} available.`
+                      : errors.quantity?.message
+                }
+                registration={register('quantity', { valueAsNumber: true })}
+              />
+              <FormField
+                id="breakage-penalty"
+                label="Penalty amount (TZS)"
+                type="number"
+                min={0}
+                step="0.01"
+                error={errors.penaltyAmount?.message}
+                registration={register('penaltyAmount', { valueAsNumber: true })}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="breakage-notes">Notes (optional)</Label>
+              <Textarea id="breakage-notes" rows={3} {...register('notes')} />
+              {errors.notes && (
+                <p className="text-sm text-destructive">
+                  {errors.notes.message}
+                </p>
+              )}
+            </div>
           </div>
-          <DialogFooter>
+          <DialogFooter className="shrink-0 border-t p-4 sm:p-6">
             <Button
               type="button"
               variant="outline"

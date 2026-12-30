@@ -37,6 +37,12 @@ const statuses: EquipmentStatus[] = [
   'broken',
   'retired',
 ]
+const categories = [
+  'Glassware',
+  'Heating Apparatus',
+  'Measuring Instrument',
+  'Other',
+] as const
 
 const equipmentSchema = z
   .object({
@@ -116,7 +122,9 @@ export function EquipmentFormDialog({
     reset({
       name: equipment?.name ?? '',
       serialNumber: equipment?.serialNumber ?? '',
-      category: equipment?.category ?? '',
+      category:
+        categories.find((category) => category === equipment?.category) ??
+        (equipment?.category ? 'Other' : ''),
       lastServiceDate: equipment?.lastServiceDate?.slice(0, 10) ?? '',
       nextServiceDate: equipment?.nextServiceDate?.slice(0, 10) ?? '',
       status: equipment?.status ?? 'operational',
@@ -149,10 +157,10 @@ export function EquipmentFormDialog({
 
     const body: CreateEquipmentBody = {
       name: values.name,
-      serialNumber: values.serialNumber || undefined,
-      category: values.category || undefined,
-      lastServiceDate: values.lastServiceDate || undefined,
-      nextServiceDate: values.nextServiceDate || undefined,
+      serialNumber: values.serialNumber || null,
+      category: values.category || null,
+      lastServiceDate: values.lastServiceDate || null,
+      nextServiceDate: values.nextServiceDate || null,
       currentQuantity: values.currentQuantity,
       minThreshold: values.minThreshold,
       unit: values.unit,
@@ -175,7 +183,9 @@ export function EquipmentFormDialog({
             {isEditing ? 'Edit equipment' : 'Add equipment'}
           </DialogTitle>
           <DialogDescription>
-            Manage equipment details and service schedule.
+            {isEditing
+              ? 'Manage equipment details and service schedule.'
+              : 'Manage apparatus, glassware and machine inventory. Chemicals are tracked separately.'}
           </DialogDescription>
         </DialogHeader>
         <form
@@ -196,20 +206,45 @@ export function EquipmentFormDialog({
             error={errors.serialNumber?.message}
             registration={register('serialNumber')}
           />
-          <FormField
-            id="equipment-category"
-            label="Category (optional)"
-            maxLength={100}
-            helperText="Example: Sterilization"
-            error={errors.category?.message}
-            registration={register('category')}
-          />
+          <div className="space-y-2">
+            <Label htmlFor="equipment-category">Category</Label>
+            <Select
+              value={watch('category') || 'none'}
+              onValueChange={(value) =>
+                setValue('category', value === 'none' ? '' : value, {
+                  shouldDirty: true,
+                  shouldValidate: true,
+                })
+              }
+            >
+              <SelectTrigger
+                id="equipment-category"
+                aria-invalid={Boolean(errors.category)}
+              >
+                <SelectValue placeholder="Select category" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="none">Select category</SelectItem>
+                {categories.map((category) => (
+                  <SelectItem key={category} value={category}>
+                    {category}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {errors.category?.message && (
+              <p className="text-sm text-destructive">
+                {errors.category.message}
+              </p>
+            )}
+          </div>
           <FormField
             id="equipment-current-quantity"
             label="Current quantity"
             type="number"
             min={0}
             step="0.001"
+            helperText="Enter a numeric stock count; choose its unit separately."
             error={errors.currentQuantity?.message}
             registration={register('currentQuantity', { valueAsNumber: true })}
           />

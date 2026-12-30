@@ -59,10 +59,10 @@ export interface EquipmentQueryParams {
 
 export interface CreateEquipmentBody {
   name: string
-  serialNumber?: string
-  category?: string
-  lastServiceDate?: string
-  nextServiceDate?: string
+  serialNumber?: string | null
+  category?: string | null
+  lastServiceDate?: string | null
+  nextServiceDate?: string | null
   currentQuantity?: number
   minThreshold?: number
   unit?: string

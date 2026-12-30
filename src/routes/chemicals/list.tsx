@@ -18,6 +18,7 @@ import { EmptyState } from '@/components/shared/empty-state'
 import { PageHeader } from '@/components/shared/page-header'
 import { Pagination } from '@/components/shared/pagination'
 import { StatusBadge } from '@/components/shared/status-badge'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
@@ -52,6 +53,65 @@ interface ChemicalListProps {
 }
 
 const statusValues: ChemicalStatus[] = ['safe', 'low', 'critical', 'expired']
+
+function expiryBadge(expiryDate: string | null) {
+  if (!expiryDate) return null
+
+  const expiryKey = expiryDate.slice(0, 10)
+  const now = new Date()
+  const todayKey = [
+    now.getFullYear(),
+    String(now.getMonth() + 1).padStart(2, '0'),
+    String(now.getDate()).padStart(2, '0'),
+  ].join('-')
+
+  if (expiryKey < todayKey) {
+    return {
+      label: 'Expired',
+      title: 'Already expired',
+      className:
+        'border-red-500/30 bg-red-500/15 text-red-700 dark:text-red-400',
+    }
+  }
+
+  const until = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 30)
+  const untilKey = [
+    until.getFullYear(),
+    String(until.getMonth() + 1).padStart(2, '0'),
+    String(until.getDate()).padStart(2, '0'),
+  ].join('-')
+  if (expiryKey <= untilKey) {
+    return {
+      label: 'Expiring soon',
+      title: 'Expires within 30 days',
+      className:
+        'border-yellow-500/30 bg-yellow-500/15 text-yellow-700 dark:text-yellow-400',
+    }
+  }
+  return null
+}
+
+function ChemicalExpiryCell({ expiryDate }: { expiryDate: string | null }) {
+  if (!expiryDate) return <>—</>
+
+  const badge = expiryBadge(expiryDate)
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <span>
+        {new Date(`${expiryDate.slice(0, 10)}T00:00:00`).toLocaleDateString()}
+      </span>
+      {badge && (
+        <Badge
+          variant="outline"
+          className={badge.className}
+          title={badge.title}
+        >
+          {badge.label}
+        </Badge>
+      )}
+    </div>
+  )
+}
 
 function ChemicalActions({
   chemical,
@@ -316,9 +376,7 @@ export default function ChemicalList({ role }: ChemicalListProps) {
                         </span>
                       </TableCell>
                       <TableCell>
-                        {chemical.expiryDate
-                          ? new Date(`${chemical.expiryDate.slice(0, 10)}T00:00:00`).toLocaleDateString()
-                          : '—'}
+                        <ChemicalExpiryCell expiryDate={chemical.expiryDate} />
                       </TableCell>
                       <TableCell>
                         <StatusBadge status={chemical.status} />
