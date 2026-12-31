@@ -235,7 +235,7 @@ export const router = createBrowserRouter([
       title: "Equipment",
       element: dashboardPage(
         <EquipmentList
-          canEdit
+          canEdit={false}
           canService={false}
           basePath="/teacher/equipment"
         />,
@@ -246,7 +246,7 @@ export const router = createBrowserRouter([
       title: "Equipment details",
       element: dashboardPage(
         <EquipmentDetail
-          canEdit
+          canEdit={false}
           canService={false}
           basePath="/teacher/equipment"
         />,

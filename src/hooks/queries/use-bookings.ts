@@ -18,6 +18,7 @@ export interface BookingItem {
     unit: string;
     status?: string;
     currentQuantity?: string | number;
+    expiryDate?: string | null;
   } | null;
   equipment?: {
     id: string;
@@ -95,7 +96,9 @@ export interface CreateBookingBody {
 }
 
 function showMutationError(error: unknown, fallback: string) {
-  toast.error(isApiError(error) ? error.message : fallback);
+  toast.error(
+    isApiError(error) ? (error.backendMessage ?? error.message) : fallback,
+  );
 }
 
 export function useMyBookings(params: {

@@ -15,6 +15,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useChemicals } from "@/hooks/queries/use-chemicals";
 import { useEquipment, type Equipment } from "@/hooks/queries/use-equipment";
 import type { BookingItem } from "@/hooks/queries/use-bookings";
+import { getChemicalBookingBlockReason } from "@/lib/chemical-booking-availability";
 
 interface ItemsSelectorProps {
   items: BookingItem[];
@@ -50,6 +51,21 @@ function EquipmentOption({ equipment }: { equipment: Equipment }) {
   );
 }
 
+function chemicalBlockMessage(item: BookingItem): string {
+  if (!item.chemicalId) return "";
+  if (!item.chemical) return "Chemical is no longer available — remove from request";
+  switch (getChemicalBookingBlockReason(item.chemical)) {
+    case "expired":
+      return "Already expired — remove from request";
+    case "expiring_soon":
+      return "Expires within 30 days — remove from request";
+    case "out_of_stock":
+      return "Chemical is out of stock — remove from request";
+    default:
+      return "";
+  }
+}
+
 export function ItemsSelector({
   items,
   onChange,
@@ -72,6 +88,10 @@ export function ItemsSelector({
   });
   const equipmentQuery = useEquipment({ page: 1, limit: 100 });
   const chemicals = chemicalsQuery.data?.data ?? [];
+  const availableChemicals = chemicals.filter(
+    (chemical) => getChemicalBookingBlockReason(chemical) === null,
+  );
+  const hiddenChemicalCount = chemicals.length - availableChemicals.length;
   const availableEquipment =
     equipmentQuery.data?.data.filter(
       (item) =>
@@ -84,7 +104,7 @@ export function ItemsSelector({
       .toLowerCase()
       .includes(equipmentSearch.trim().toLowerCase()),
   );
-  const filteredChemicals = chemicals.filter((chemical) =>
+  const filteredChemicals = availableChemicals.filter((chemical) =>
     `${chemical.name} ${chemical.formula ?? ""}`
       .toLowerCase()
       .includes(chemicalSearch.trim().toLowerCase()),
@@ -129,6 +149,17 @@ export function ItemsSelector({
       setMessage("Select a chemical and enter a quantity greater than zero.");
       return;
     }
+    const unusableReason = getChemicalBookingBlockReason(selectedChemical);
+    if (unusableReason) {
+      setMessage(
+        unusableReason === "expired"
+          ? `Chemical ${selectedChemical.name} has expired and cannot be booked.`
+          : unusableReason === "expiring_soon"
+            ? `Chemical ${selectedChemical.name} expires within 30 days and cannot be booked.`
+            : `Chemical ${selectedChemical.name} is out of stock.`,
+      );
+      return;
+    }
     const available = Number(selectedChemical.currentQuantity);
     const parsedQuantity = quantitySchema(
       available,
@@ -161,7 +192,6 @@ export function ItemsSelector({
           ...current,
           [key]: `Exceeds available stock: max ${available.toLocaleString()} ${selectedChemical.unit}`,
         }));
-        onInvalidItemKeysChange([...new Set([...invalidItemKeys, key])]);
         return;
       }
       onChange(
@@ -232,7 +262,6 @@ export function ItemsSelector({
           ...current,
           [key]: `Exceeds available stock: max ${available.toLocaleString()} ${unit}`,
         }));
-        onInvalidItemKeysChange([...new Set([...invalidItemKeys, key])]);
         return;
       }
       onChange(
@@ -360,6 +389,7 @@ export function ItemsSelector({
                     setQuantityError("");
                     setMessage("");
                   }}
+                  disabled={availableChemicals.length === 0}
                 >
                   <SelectTrigger id="booking-chemical">
                     <SelectValue placeholder="Select chemical" />
@@ -377,6 +407,11 @@ export function ItemsSelector({
                     ))}
                   </SelectContent>
                 </Select>
+                {availableChemicals.length === 0 && chemicalsQuery.isSuccess && (
+                  <p className="text-xs text-muted-foreground">
+                    No bookable chemicals are currently available.
+                  </p>
+                )}
               </div>
               <div className="min-w-0 space-y-2 md:col-span-2">
                 <label
@@ -410,6 +445,12 @@ export function ItemsSelector({
                 Add item
               </Button>
             </div>
+          )}
+          {hiddenChemicalCount > 0 && (
+            <p className="text-xs text-muted-foreground">
+              Some chemicals are hidden because they are expired, expiring
+              within 30 days, or out of stock.
+            </p>
           )}
           {selectedChemical && lowStock && (
             <p className="rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-800 dark:text-amber-300">
@@ -536,19 +577,21 @@ export function ItemsSelector({
               available !== null && Number(item.quantity) > available;
             const chemicalStatus = item.chemical?.status;
             const key = bookingItemKey(item);
+            const unusableChemicalMessage = chemicalBlockMessage(item);
             const stockLimitMessage =
               available === null
                 ? ""
                 : `Exceeds available stock: max ${available.toLocaleString()} ${item.unit}`;
             const rowError =
               rowErrors[key] ??
+              (unusableChemicalMessage ||
               (available === null
                 ? invalidItemKeys.includes(key)
                   ? "Requested item is no longer available"
                   : ""
                 : stockWarning || invalidItemKeys.includes(key)
                   ? stockLimitMessage
-                  : "");
+                  : ""));
             return (
               <li
                 key={key}

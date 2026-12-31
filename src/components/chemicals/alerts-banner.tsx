@@ -18,7 +18,7 @@ export function AlertsBanner({
 
   const content = [
     stockAlerts > 0 ? `${stockAlerts} low or critical stock alerts` : null,
-    expiring > 0 ? `${expiring} expiring soon` : null,
+    expiring > 0 ? `${expiring} expired or expiring within 30 days` : null,
   ].filter(Boolean)
 
   return (

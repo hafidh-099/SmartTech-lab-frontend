@@ -90,10 +90,10 @@ export default function TechnicianDashboard() {
           description="Needs attention"
         />
         <StatCard
-          title="Expiring Soon"
+          title="Expiry Alerts"
           value={data.expiringTotal}
           icon={Clock}
-          description="Within 30 days"
+          description="Expired or within 30 days"
         />
       </div>
 
@@ -211,11 +211,11 @@ export default function TechnicianDashboard() {
         </SectionCard>
 
         <SectionCard
-          title="Chemicals Expiring Within 30 Days"
-          description="Plan usage or reorder"
+          title="Expired or Expiring Within 30 Days"
+          description="Remove expired stock or plan usage before expiry"
         >
           {data.expiringChemicals.length === 0 ? (
-            <EmptyChart icon={Clock} message="No expiring chemicals" />
+            <EmptyChart icon={Clock} message="No expiry alerts" />
           ) : (
             <div className="space-y-2">
               {data.expiringChemicals.map((chemical) => (
