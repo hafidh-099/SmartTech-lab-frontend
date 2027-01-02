@@ -269,8 +269,13 @@ export const router = createBrowserRouter([
     },
   ]),
   roleRoutes("super_admin", [
-    { path: "/super/dashboard", title: "Super Admin Dashboard" },
-    { path: "/super/schools", title: "Schools" },
+    { path: "/control-center", title: "Control Center Overview" },
+    { path: "/control-center/schools", title: "Schools" },
+    { path: "/control-center/schools/:id", title: "School details" },
+    { path: "/control-center/deans", title: "Deans" },
+    { path: "/control-center/users", title: "Users" },
+    { path: "/control-center/subscriptions", title: "Subscriptions" },
+    { path: "/control-center/audit-logs", title: "Audit Logs" },
   ]),
   {
     path: "/profile",

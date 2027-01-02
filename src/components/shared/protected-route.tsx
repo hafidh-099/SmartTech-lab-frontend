@@ -15,7 +15,7 @@ export function roleHome(role: UserRole): string {
     case 'teacher':
       return '/teacher/dashboard'
     case 'super_admin':
-      return '/super/dashboard'
+      return '/control-center'
   }
 }
 
