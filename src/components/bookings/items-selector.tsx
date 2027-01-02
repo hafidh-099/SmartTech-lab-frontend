@@ -453,7 +453,7 @@ export function ItemsSelector({
             </p>
           )}
           {selectedChemical && lowStock && (
-            <p className="rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-800 dark:text-amber-300">
+            <p className="rounded-md border border-warning/30 bg-warning-soft px-3 py-2 text-sm text-warning-soft-foreground">
               {selectedChemical.name} is {selectedChemical.status}. The
               technician may need to check stock before approving.
             </p>
@@ -614,7 +614,7 @@ export function ItemsSelector({
                     </p>
                   )}
                   {chemicalStatus === "low" || chemicalStatus === "critical" ? (
-                    <p className="text-xs text-amber-700 dark:text-amber-300">
+                    <p className="text-xs text-warning-soft-foreground">
                       Chemical stock is {chemicalStatus}.
                     </p>
                   ) : null}

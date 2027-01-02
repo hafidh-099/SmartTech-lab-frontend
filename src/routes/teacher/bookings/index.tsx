@@ -86,7 +86,7 @@ function BookingCard({ booking }: { booking: Booking }) {
             </p>
           )}
           {proposedStart && (
-            <p className="rounded-md border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-800 dark:text-amber-300">
+            <p className="rounded-md border border-warning/30 bg-warning-soft p-3 text-sm text-warning-soft-foreground">
               Reschedule requested:{' '}
               {formatDateTime(proposedStart)}
               {proposedEnd ? ` – ${formatTimeRange(proposedStart, proposedEnd)}` : ''}{' '}

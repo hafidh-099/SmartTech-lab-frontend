@@ -33,16 +33,18 @@ import { PageHeader } from '@/components/shared/page-header'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { useDeanDashboard } from '@/hooks/queries/use-dashboard'
-import { useTheme } from '@/hooks/use-theme'
 
-const BREAKAGE_COLORS = ['#3b82f6', '#22c55e', '#eab308']
+const BREAKAGE_COLORS = [
+  'hsl(var(--primary))',
+  'hsl(var(--success))',
+  'hsl(var(--warning))',
+]
 
 export default function DeanDashboard() {
   const { data, isLoading, isError, refetch } = useDeanDashboard()
-  const { resolvedTheme } = useTheme()
-  const axisColor = resolvedTheme === 'dark' ? '#94a3b8' : '#475569'
-  const gridColor = resolvedTheme === 'dark' ? '#334155' : '#e2e8f0'
-  const primaryColor = resolvedTheme === 'dark' ? '#60a5fa' : '#3b82f6'
+  const axisColor = 'hsl(var(--muted-foreground))'
+  const gridColor = 'hsl(var(--border))'
+  const primaryColor = 'hsl(var(--primary))'
 
   if (isLoading) return <DashboardSkeleton />
   if (isError || !data) return <DashboardError onRetry={() => void refetch()} />
@@ -319,7 +321,7 @@ export default function DeanDashboard() {
                 <XAxis dataKey="name" stroke={axisColor} />
                 <YAxis allowDecimals={false} stroke={axisColor} />
                 <Tooltip />
-                <Bar dataKey="value" fill="#3b82f6" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="value" fill={primaryColor} radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           )}

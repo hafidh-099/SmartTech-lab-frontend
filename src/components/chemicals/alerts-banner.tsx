@@ -23,12 +23,12 @@ export function AlertsBanner({
 
   return (
     <div
-      className="flex flex-col gap-3 rounded-lg border border-yellow-500/30 bg-yellow-500/10 p-4 sm:flex-row sm:items-center sm:justify-between"
+      className="flex flex-col gap-3 rounded-lg border border-warning/30 bg-warning-soft p-4 sm:flex-row sm:items-center sm:justify-between"
       role="status"
     >
       <div className="flex items-center gap-3">
         <AlertTriangle
-          className="h-5 w-5 shrink-0 text-yellow-600"
+          className="h-5 w-5 shrink-0 text-warning-soft-foreground"
           aria-hidden="true"
         />
         <div>

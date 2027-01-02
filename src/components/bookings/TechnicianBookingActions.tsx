@@ -66,7 +66,7 @@ export function TechnicianBookingActions({
         <>
           <Button
             size={compact ? 'sm' : 'default'}
-            className="bg-green-600 text-white hover:bg-green-700"
+            className="bg-success text-success-foreground hover:bg-success/90"
             onClick={() => setAction('approve')}
           >
             Approve
@@ -84,7 +84,7 @@ export function TechnicianBookingActions({
       {booking.status === 'approved' && (
         <Button
           size={compact ? 'sm' : 'default'}
-          className="bg-blue-600 text-white hover:bg-blue-700"
+          className="bg-primary text-primary-foreground hover:bg-primary/90"
           onClick={() => setAction('complete')}
         >
           Complete

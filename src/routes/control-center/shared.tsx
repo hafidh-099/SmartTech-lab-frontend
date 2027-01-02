@@ -36,10 +36,12 @@ export function PageHeading({
 export function StatusBadge({ status }: { status: ComputedSubscriptionState | UserStatus | string }) {
   const tone =
     status === "active"
-      ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+      ? "border-success/30 bg-success-soft text-success-soft-foreground"
       : status === "expiring_soon" || status === "pending" || status === "expired"
-        ? "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300"
-        : "border-red-500/30 bg-red-500/10 text-red-600 dark:text-red-400";
+        ? "border-warning/30 bg-warning-soft text-warning-soft-foreground"
+        : status === "inactive"
+          ? "border-border bg-muted text-muted-foreground"
+          : "border-destructive/30 bg-destructive-soft text-destructive-soft-foreground";
   return (
     <Badge variant="outline" className={`capitalize ${tone}`}>
       {status.replaceAll("_", " ")}
@@ -92,7 +94,7 @@ export function OneTimePasswordDialog({
           </DialogDescription>
         </DialogHeader>
         {password && (
-          <div className="flex items-center gap-2 rounded-md border bg-muted p-3">
+          <div className="flex items-center gap-2 rounded-md border bg-surface-2 p-3">
             <code className="min-w-0 flex-1 break-all text-sm">{password}</code>
             <Button
               size="sm"

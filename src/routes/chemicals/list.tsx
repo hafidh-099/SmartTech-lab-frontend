@@ -70,7 +70,7 @@ function expiryBadge(expiryDate: string | null) {
       label: 'Expired',
       title: 'Already expired',
       className:
-        'border-red-500/30 bg-red-500/15 text-red-700 dark:text-red-400',
+        'border-destructive/30 bg-destructive-soft text-destructive-soft-foreground',
     }
   }
 
@@ -85,7 +85,7 @@ function expiryBadge(expiryDate: string | null) {
       label: 'Expiring soon',
       title: 'Expires within 30 days',
       className:
-        'border-yellow-500/30 bg-yellow-500/15 text-yellow-700 dark:text-yellow-400',
+        'border-warning/30 bg-warning-soft text-warning-soft-foreground',
     }
   }
   return null
@@ -348,9 +348,9 @@ export default function ChemicalList({ role }: ChemicalListProps) {
                       key={chemical.id}
                       className={
                         chemical.status === 'critical'
-                          ? 'bg-red-500/5'
+                          ? 'bg-destructive-soft/50'
                           : chemical.status === 'low'
-                            ? 'bg-yellow-500/5'
+                            ? 'bg-warning-soft/50'
                             : chemical.status === 'expired'
                               ? 'bg-muted/70'
                               : ''

@@ -38,9 +38,9 @@ import { dateInputToEATRange, formatTzs } from '@/lib/breakages'
 import { formatDate } from '@/lib/date'
 
 const STATUS_COLORS: Record<BreakageStatus, string> = {
-  paid: '#22c55e',
-  unpaid: '#ef4444',
-  waived: '#94a3b8',
+  paid: 'hsl(var(--success))',
+  unpaid: 'hsl(var(--destructive))',
+  waived: 'hsl(var(--muted-foreground))',
 }
 
 export default function BreakageSummaryPage() {
@@ -143,11 +143,11 @@ export default function BreakageSummaryPage() {
         </Card>
         <Card className="border-border bg-card shadow-sm">
           <CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-foreground">Total paid</CardTitle></CardHeader>
-          <CardContent className="text-xl font-semibold text-green-700 dark:text-green-400">{formatTzs(summary.totalPaid)}</CardContent>
+          <CardContent className="text-xl font-semibold text-success-soft-foreground">{formatTzs(summary.totalPaid)}</CardContent>
         </Card>
         <Card className={`border-border bg-card shadow-sm ${summary.totalUnpaid > 0 ? 'border-destructive/50' : ''}`}>
           <CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-foreground">Total unpaid</CardTitle></CardHeader>
-          <CardContent className={`text-xl font-semibold ${summary.totalUnpaid > 0 ? 'text-red-600 dark:text-red-400' : 'text-foreground'}`}>
+          <CardContent className={`text-xl font-semibold ${summary.totalUnpaid > 0 ? 'text-destructive-soft-foreground' : 'text-foreground'}`}>
             {formatTzs(summary.totalUnpaid)}
           </CardContent>
         </Card>
@@ -227,7 +227,7 @@ export default function BreakageSummaryPage() {
                     }}
                     labelStyle={{ color: 'hsl(var(--foreground))' }}
                   />
-                  <Bar dataKey="totalOwed" name="Owed (TZS)" fill="#ef4444" radius={[0, 4, 4, 0]} />
+                  <Bar dataKey="totalOwed" name="Owed (TZS)" fill="hsl(var(--destructive))" radius={[0, 4, 4, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             )}

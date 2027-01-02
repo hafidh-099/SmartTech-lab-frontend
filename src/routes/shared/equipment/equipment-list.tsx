@@ -375,9 +375,9 @@ export default function EquipmentList({
                         key={equipment.id}
                         className={
                           equipment.status === 'broken'
-                            ? 'bg-red-50 dark:bg-red-950/20'
+                            ? 'bg-destructive-soft/50'
                             : equipment.status === 'maintenance'
-                              ? 'bg-yellow-50 dark:bg-yellow-950/20'
+                              ? 'bg-warning-soft/50'
                               : equipment.status === 'retired'
                                 ? 'opacity-50'
                                 : ''
@@ -397,9 +397,9 @@ export default function EquipmentList({
                           <div
                             className={
                               dueState === 'overdue'
-                                ? 'text-red-600 dark:text-red-400'
+                                ? 'text-destructive-soft-foreground'
                                 : dueState === 'due-soon'
-                                  ? 'text-amber-700 dark:text-amber-400'
+                                  ? 'text-warning-soft-foreground'
                                   : ''
                             }
                           >
@@ -408,7 +408,7 @@ export default function EquipmentList({
                           {dueState === 'overdue' && (
                             <Badge
                               variant="outline"
-                              className="mt-1 border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-400"
+                              className="mt-1 border-destructive/30 bg-destructive-soft text-destructive-soft-foreground"
                             >
                               Overdue
                             </Badge>
@@ -416,7 +416,7 @@ export default function EquipmentList({
                           {dueState === 'due-soon' && (
                             <Badge
                               variant="outline"
-                              className="mt-1 border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-300"
+                              className="mt-1 border-warning/30 bg-warning-soft text-warning-soft-foreground"
                             >
                               Due soon
                             </Badge>

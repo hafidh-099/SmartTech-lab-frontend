@@ -81,7 +81,7 @@ export default function TeacherBookingDetail() {
         </div>
       )}
       {booking.proposedStartTime && (
-        <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-800 dark:text-amber-300">
+        <div className="rounded-lg border border-warning/30 bg-warning-soft p-4 text-sm text-warning-soft-foreground">
           <p className="font-medium">Reschedule requested — pending</p>
           <p className="mt-1">
             {formatDateTime(booking.proposedStartTime)}

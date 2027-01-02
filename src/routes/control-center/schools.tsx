@@ -65,7 +65,7 @@ export default function ControlCenterSchools() {
     { key: "subscription", header: "Subscription", cell: (school) => <div className="flex flex-wrap gap-1"><StatusBadge status={schoolSubscriptionState(school)} />{!school.isActive && <StatusBadge status="inactive" />}</div> },
     { key: "expiry", header: "License expiry", cell: (school) => {
       const days = school.daysRemaining ?? daysRemaining(school.licenseExpiryDate);
-      return school.licenseExpiryDate ? <div>{new Date(school.licenseExpiryDate).toLocaleDateString()}{days !== null && days >= 0 && days <= 30 && <div className="text-xs text-amber-600">Expiring soon · {days} days</div>}</div> : "—";
+      return school.licenseExpiryDate ? <div>{new Date(school.licenseExpiryDate).toLocaleDateString()}{days !== null && days >= 0 && days <= 30 && <div className="text-xs text-warning-soft-foreground">Expiring soon · {days} days</div>}</div> : "—";
     } },
     { key: "actions", header: "Actions", cell: (school) => <div className="flex flex-wrap gap-1">
       <Button asChild size="sm" variant="ghost" aria-label="View school"><Link to={`/control-center/schools/${school.id}`}><Eye /></Link></Button>

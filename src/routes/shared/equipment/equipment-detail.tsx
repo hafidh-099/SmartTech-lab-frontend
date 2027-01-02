@@ -123,7 +123,7 @@ export default function EquipmentDetail({
               {dueState === 'overdue' && (
                 <Badge
                   variant="outline"
-                  className="border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-400"
+                  className="border-destructive/30 bg-destructive-soft text-destructive-soft-foreground"
                 >
                   Service overdue
                 </Badge>
@@ -131,7 +131,7 @@ export default function EquipmentDetail({
               {dueState === 'due-soon' && (
                 <Badge
                   variant="outline"
-                  className="border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-300"
+                  className="border-warning/30 bg-warning-soft text-warning-soft-foreground"
                 >
                   Service due soon
                 </Badge>
@@ -169,9 +169,9 @@ export default function EquipmentDetail({
                   <dd
                     className={`mt-1 text-xs ${
                       daysUntilService < 0
-                        ? 'text-red-600 dark:text-red-400'
+                        ? 'text-destructive-soft-foreground'
                         : daysUntilService <= 14
-                          ? 'text-amber-700 dark:text-amber-400'
+                          ? 'text-warning-soft-foreground'
                           : 'text-muted-foreground'
                     }`}
                   >

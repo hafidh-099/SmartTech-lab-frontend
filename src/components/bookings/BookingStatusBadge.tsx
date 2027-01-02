@@ -4,15 +4,15 @@ import type { BookingStatus } from '@/hooks/queries/use-bookings'
 
 const STATUS_STYLES: Record<BookingStatus, string> = {
   pending:
-    'border-yellow-500/30 bg-yellow-500/15 text-yellow-700 dark:text-yellow-400',
+    'border-warning/30 bg-warning-soft text-warning-soft-foreground',
   approved:
-    'border-green-500/30 bg-green-500/15 text-green-700 dark:text-green-400',
+    'border-success/30 bg-success-soft text-success-soft-foreground',
   rejected:
-    'border-red-500/30 bg-red-500/15 text-red-700 dark:text-red-400',
+    'border-destructive/30 bg-destructive-soft text-destructive-soft-foreground',
   completed:
-    'border-blue-500/30 bg-blue-500/15 text-blue-700 dark:text-blue-400',
+    'border-primary/30 bg-primary-soft text-primary-soft-foreground',
   cancelled:
-    'border-gray-500/30 bg-gray-500/15 text-gray-700 dark:text-gray-400',
+    'border-border bg-muted text-muted-foreground',
 }
 
 export function BookingStatusBadge({ status }: { status: BookingStatus }) {

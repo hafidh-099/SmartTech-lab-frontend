@@ -42,7 +42,7 @@ export function Topbar() {
                     onClick={() => setDrawerOpen(false)}
                     className={({ isActive }) => cn(
                       'block rounded-md px-3 py-2 text-sm transition-colors',
-                      isActive ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-accent',
+                      isActive ? 'bg-primary-soft text-primary-soft-foreground' : 'text-muted-foreground hover:bg-accent',
                     )}
                   >
                     {label}

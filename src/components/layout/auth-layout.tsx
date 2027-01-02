@@ -18,7 +18,7 @@ const currentYear = new Date().getFullYear()
 export function AuthLayout({ children, title, subtitle }: AuthLayoutProps) {
   return (
     <div className="min-h-screen lg:grid lg:grid-cols-2">
-      <section className="hidden flex-col justify-between border-r border-border bg-card p-12 lg:flex">
+      <section className="hidden flex-col justify-between border-r border-border bg-background p-12 lg:flex">
         <div className="flex items-center gap-3">
           <Logo variant="minor" className="h-10 w-10" />
           <span className="text-xl font-semibold tracking-tight">
@@ -39,7 +39,7 @@ export function AuthLayout({ children, title, subtitle }: AuthLayoutProps) {
             {features.map((feature) => (
               <div
                 key={feature.label}
-                className="rounded-lg border border-border bg-background/50 p-4"
+                className="rounded-lg border border-border bg-surface p-4"
               >
                 <p className="text-sm font-medium">{feature.label}</p>
                 <p className="mt-1 text-xs text-muted-foreground">
@@ -55,7 +55,7 @@ export function AuthLayout({ children, title, subtitle }: AuthLayoutProps) {
         </p>
       </section>
 
-      <section className="flex min-h-screen items-center justify-center bg-background px-6 py-10 lg:p-12">
+      <section className="flex min-h-screen items-center justify-center bg-background px-6 py-10 lg:bg-surface lg:p-12">
         <div className="w-full max-w-md space-y-6">
           <div className="flex items-center justify-center gap-3 lg:hidden">
             <Logo variant="minor" className="h-9 w-9" />

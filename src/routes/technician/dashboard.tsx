@@ -25,7 +25,6 @@ import { PageHeader } from '@/components/shared/page-header'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { useTechnicianDashboard } from '@/hooks/queries/use-dashboard'
-import { useTheme } from '@/hooks/use-theme'
 
 function getDaysUntilExpiry(expiryDate: string): number {
   return Math.max(
@@ -36,9 +35,9 @@ function getDaysUntilExpiry(expiryDate: string): number {
 
 export default function TechnicianDashboard() {
   const { data, isLoading, isError, refetch } = useTechnicianDashboard()
-  const { resolvedTheme } = useTheme()
-  const axisColor = resolvedTheme === 'dark' ? '#94a3b8' : '#475569'
-  const gridColor = resolvedTheme === 'dark' ? '#334155' : '#e2e8f0'
+  const axisColor = 'hsl(var(--muted-foreground))'
+  const gridColor = 'hsl(var(--border))'
+  const primaryColor = 'hsl(var(--primary))'
 
   if (isLoading) return <DashboardSkeleton sections={2} />
   if (isError || !data) return <DashboardError onRetry={() => void refetch()} />
@@ -170,7 +169,7 @@ export default function TechnicianDashboard() {
                 <XAxis dataKey="name" stroke={axisColor} />
                 <YAxis allowDecimals={false} stroke={axisColor} />
                 <Tooltip />
-                <Bar dataKey="value" fill="#3b82f6" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="value" fill={primaryColor} radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           )}

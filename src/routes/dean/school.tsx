@@ -406,8 +406,8 @@ export default function DeanSchoolProfile() {
                     <p
                       className={
                         daysUntilExpiry < 30
-                          ? 'text-sm font-medium text-amber-600 dark:text-amber-400'
-                          : 'text-sm font-medium text-green-700 dark:text-green-400'
+                          ? 'text-sm font-medium text-warning-soft-foreground'
+                          : 'text-sm font-medium text-success-soft-foreground'
                       }
                     >
                       {daysUntilExpiry >= 0
@@ -422,7 +422,7 @@ export default function DeanSchoolProfile() {
                 </p>
               )}
               {isSubscriptionInactive && (
-                <div className="rounded-md border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-900 dark:text-amber-200">
+                <div className="rounded-md border border-warning/30 bg-warning-soft p-3 text-sm text-warning-soft-foreground">
                   Contact support to renew.
                 </div>
               )}

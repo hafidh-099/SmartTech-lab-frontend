@@ -322,7 +322,7 @@ export function EquipmentFormDialog({
               </p>
             ) : watch('nextServiceDate') &&
               watch('nextServiceDate') < dateKeyInEAT() ? (
-              <p className="text-xs text-amber-600">
+              <p className="text-xs text-warning-soft-foreground">
                 This date is in the past. You can still save it, but it will be
                 marked overdue.
               </p>
