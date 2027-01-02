@@ -11,6 +11,9 @@ import {
   Users,
   Boxes,
   Wallet,
+  ScrollText,
+  CreditCard,
+  UserRound,
 } from "lucide-react";
 import { NavLink } from "react-router-dom";
 import { cn } from "@/lib/utils";
@@ -52,8 +55,13 @@ const NAV_BY_ROLE: Record<UserRole, NavItem[]> = {
     { to: "/teacher/bookings", label: "My Bookings", icon: CalendarDays },
   ],
   super_admin: [
-    { to: "/super/dashboard", label: "Dashboard", icon: LayoutDashboard },
-    { to: "/super/schools", label: "Schools", icon: Boxes },
+    { to: "/control-center", label: "Overview", icon: LayoutDashboard },
+    { to: "/control-center/schools", label: "Schools", icon: Boxes },
+    { to: "/control-center/deans", label: "Deans", icon: Users },
+    { to: "/control-center/users", label: "Users", icon: Users },
+    { to: "/control-center/subscriptions", label: "Subscriptions", icon: CreditCard },
+    { to: "/control-center/audit-logs", label: "Audit Logs", icon: ScrollText },
+    { to: "/control-center/profile", label: "Profile", icon: UserRound },
   ],
 };
 

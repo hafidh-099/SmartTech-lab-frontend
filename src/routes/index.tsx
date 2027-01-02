@@ -46,6 +46,13 @@ const BreakageStudentLookup = lazy(
 );
 const BreakageSummary = lazy(() => import("./dean/breakages/summary"));
 const ProfilePage = lazy(() => import("@/pages/ProfilePage"));
+const ControlCenterOverview = lazy(() => import("./control-center/overview"));
+const ControlCenterSchools = lazy(() => import("./control-center/schools"));
+const ControlCenterSchool = lazy(() => import("./control-center/school-detail"));
+const ControlCenterDeans = lazy(() => import("./control-center/people").then((module) => ({ default: module.DeansPage })));
+const ControlCenterUsers = lazy(() => import("./control-center/people").then((module) => ({ default: module.UsersPage })));
+const ControlCenterSubscriptions = lazy(() => import("./control-center/subscriptions"));
+const ControlCenterAuditLogs = lazy(() => import("./control-center/audit-logs"));
 
 function dashboardPage(page: ReactNode) {
   return <Suspense fallback={<DashboardSkeleton />}>{page}</Suspense>;
@@ -269,13 +276,14 @@ export const router = createBrowserRouter([
     },
   ]),
   roleRoutes("super_admin", [
-    { path: "/control-center", title: "Control Center Overview" },
-    { path: "/control-center/schools", title: "Schools" },
-    { path: "/control-center/schools/:id", title: "School details" },
-    { path: "/control-center/deans", title: "Deans" },
-    { path: "/control-center/users", title: "Users" },
-    { path: "/control-center/subscriptions", title: "Subscriptions" },
-    { path: "/control-center/audit-logs", title: "Audit Logs" },
+    { path: "/control-center", title: "Control Center Overview", element: dashboardPage(<ControlCenterOverview />) },
+    { path: "/control-center/schools", title: "Schools", element: dashboardPage(<ControlCenterSchools />) },
+    { path: "/control-center/schools/:id", title: "School details", element: dashboardPage(<ControlCenterSchool />) },
+    { path: "/control-center/deans", title: "Deans", element: dashboardPage(<ControlCenterDeans />) },
+    { path: "/control-center/users", title: "Users", element: dashboardPage(<ControlCenterUsers />) },
+    { path: "/control-center/subscriptions", title: "Subscriptions", element: dashboardPage(<ControlCenterSubscriptions />) },
+    { path: "/control-center/audit-logs", title: "Audit Logs", element: dashboardPage(<ControlCenterAuditLogs />) },
+    { path: "/control-center/profile", title: "Profile", element: dashboardPage(<ProfilePage />) },
   ]),
   {
     path: "/profile",
